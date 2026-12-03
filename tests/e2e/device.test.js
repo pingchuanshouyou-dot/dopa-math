@@ -29,6 +29,7 @@ exports.tests = [
     assert.ok(l.includes("impact:MEDIUM"), "正解したとき: " + l);
     await t.wrong(); await t.page.waitForTimeout(450);
     assert.ok((await log(t)).includes("notification:ERROR"), "まちがえたとき");
+    await t.page.click("#xpNext"); await t.page.waitForTimeout(150);
     // FEVER 中の正解はクリティカル
     await t.ev(() => { fever = 3; }); await t.solve(170);
     assert.ok((await log(t)).includes("impact:HEAVY"), "クリティカルのとき");

@@ -49,6 +49,8 @@ async function open(mode = "local", opts = {}) {
     async solve(wait = 200) { const a = await ev(() => String(q.ans)); for (const ch of a) await key(ch); await page.waitForTimeout(wait); },
     // 1文字目からまちがえる
     async wrong() { const a = await ev(() => String(q.ans)); await key(a[0] === "-" ? "1" : "-"); },
+    // まちがえて、解説を読んで「次へ」（ハートは減らない。次の問題へ進む）
+    async oops() { await t.wrong(); await page.waitForTimeout(350); await page.click("#xpNext"); await page.waitForTimeout(200); },
     async register(name = "テスト") {
       await page.click("#goReg"); await page.fill("#aName", name);
       await page.click("#aGo");

@@ -1,5 +1,5 @@
 /* Dopa-Math プレイ以外の画面：マップ、連続記録、画面の切りかえ、ランク、名前メニュー、着せ替え、記録 */
-import { $, APP, BOSS_HP, HEARTS, LIMIT, NORMAL_N, TIERS, WEAK, WORLDS, makeQ, rnd, stageName, stageTopic } from "./app.js";
+import { $, APP, BOSS_HP, LIMIT, NORMAL_N, TIERS, WEAK, WORLDS, makeQ, rnd, stageName, stageTopic } from "./app.js";
 import { drawOya, me, myProg, myRecs, myXp, pop, sid, startStage } from "./main.js";
 import { audio } from "./audio.js";
 import { Store } from "./storage.js";
@@ -59,8 +59,8 @@ $("#mapbox").onclick=e=>{
   $("#shEmo").textContent=boss?W.boss[s===3?0:1].e:"";$("#shEmo").hidden=!boss;
   $("#shName").textContent=stageName(mapW,s);
   const ex=makeQ(W.st[s].t,0,new Set()).text.replace(/\^2/g,"²").replace(/\^3/g,"³");
-  $("#shDesc").textContent=(boss?`「${stageTopic(mapW,s)}」で勝負！正解するとダメージ！コンボが続くほど強くなって、5コンボのFEVER中はクリティカル（2倍）。まちがえると❤️が減るよ。`:"")+`例：${ex}`;
-  $("#shInfo").textContent=(boss?`ボスHP ${BOSS_HP[s===3?0:1]}`:`${NORMAL_N}問`)+`　❤️×${HEARTS}　⏱${LIMIT[mapW]}秒　🧪×${WEAK}　`+(st?"★".repeat(st)+"☆".repeat(3-st):boss?"まだ倒してないよ":"★2で次が開くよ");
+  $("#shDesc").textContent=(boss?`「${stageTopic(mapW,s)}」で勝負！正解するとダメージ！コンボが続くほど強くなって、5コンボのFEVER中はクリティカル（2倍）。まちがえても、途中式を見て次へ進めるよ。`:"")+`例：${ex}`;
+  $("#shInfo").textContent=(boss?`ボスHP ${BOSS_HP[s===3?0:1]}`:`${NORMAL_N}問`)+`　⏱${LIMIT[mapW]}秒　🧪×${WEAK}　`+(st?"★".repeat(st)+"☆".repeat(3-st):boss?"まだ倒してないよ":"★2で次が開くよ");
   $("#sheet").hidden=false;
 };
 $("#shGo").onclick=()=>{$("#sheet").hidden=true;startStage(...pick)};

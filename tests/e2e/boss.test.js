@@ -1,4 +1,4 @@
-// ボス戦：ダメージ計算、セリフ、GAME OVER
+// ボス戦：ダメージ計算、セリフ、まちがえても GAME OVER にならない
 const assert = require("assert");
 
 async function boss(t, s = 3) {
@@ -34,13 +34,17 @@ exports.tests = [
     await t.page.waitForTimeout(3400);
     assert.match(await t.page.textContent("#say"), /手が止まってる/);
   }},
-  { name: "ハートが0になったら GAME OVER とリトライ", fn: async t => {
-    await boss(t);
-    while (await t.ev(() => running && hearts > 0)) { await t.wrong(); await t.page.waitForTimeout(450); }
-    await t.page.waitForTimeout(900);
-    assert.strictEqual(await t.visible(), "res");
-    assert.strictEqual(await t.page.textContent("#rH"), "GAME OVER");
-    assert.strictEqual(await t.page.textContent("#again"), "🔁 リトライ");
+  { name: "まちがえても GAME OVER にならず、ボスは責めずに「おしい」と言う", fn: async t => {
+    await boss(t); await t.page.waitForTimeout(500);  // 最初のあいさつ（0.5秒後）が出てから
+    for (let i = 0; i < 8; i++) {
+      await t.wrong(); await t.page.waitForTimeout(300);
+      assert.match(await t.page.textContent("#say"), /おしい|ドンマイ|途中式/);
+      await t.page.click("#xpNext"); await t.page.waitForTimeout(150);
+    }
+    assert.ok(await t.ev(() => running));
+    while (await t.ev(() => running && hp > 0)) await t.solve(170);
+    await t.page.waitForTimeout(1200);
+    assert.strictEqual(await t.page.textContent("#rH"), "BOSS撃破！");
   }},
   { name: "2-7 は「マイナスを引く計算」と「掛け算」が交互に出る", fn: async t => {
     await t.register();

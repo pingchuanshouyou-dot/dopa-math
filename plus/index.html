@@ -25,10 +25,10 @@
     <div class="hud"><button id="quit" aria-label="マップにもどる">✕</button><span id="stg"></span><span id="sc">0</span><span id="cb"></span><button id="mute" aria-label="音のオンオフ">🔊</button></div>
     <div class="oya" id="oyaP" role="progressbar" aria-label="今日のごほうびゲージ" aria-valuemin="0" aria-valuemax="100"><span>🎁 ごほうび</span><div class="bar"><i id="oyaBarP"></i></div><b id="oyaTxtP"></b></div>
   </header>
-  <div class="prog" id="prog"><div class="bar"><i id="pBar"></i></div><span id="pTxt"></span><span id="heartsP" role="img"></span></div>
+  <div class="prog" id="prog"><div class="bar"><i id="pBar"></i></div><span id="pTxt"></span></div>
   <div class="boss" id="boss" hidden>
     <div class="bemo" id="bEmo"></div>
-    <div class="binfo"><div class="bname"><b id="bName"></b><span id="hearts" role="img"></span></div><div class="bar hp"><i id="bHp"></i></div></div>
+    <div class="binfo"><div class="bname"><b id="bName"></b></div><div class="bar hp"><i id="bHp"></i></div></div>
     <div class="dmg" id="dmg"></div>
     <div class="say" id="say" aria-live="polite"></div>
   </div>
@@ -45,6 +45,15 @@
     <div id="spd"></div>
     <button class="sndtip" id="sndTip" type="button" hidden>🔇 音が出ないときは、マナーモード（消音スイッチ）と音量を確かめてね</button>
   </main>
+  <!-- まちがえたとき・時間切れのときの解説。下からせり上がり、「次へ」を押すまで閉じない -->
+  <div class="xp" id="xp" role="dialog" aria-modal="true" aria-labelledby="xpH" hidden>
+    <h2 id="xpH">おしい！</h2>
+    <p class="xpsub" id="xpSub"></p>
+    <div class="xpq" id="xpQ"></div>
+    <ol class="xpst" id="xpSt" aria-label="途中式"></ol>
+    <p class="xppt"><b>💡 ここがポイント</b><span id="xpPt"></span></p>
+    <button class="cta" id="xpNext" type="button">次へ ▶</button>
+  </div>
   <footer>
     <div class="pad" id="pad">
       <button class="key" data-k="7">7</button><button class="key" data-k="8">8</button><button class="key" data-k="9">9</button>
@@ -187,6 +196,16 @@
   <button class="cta line" id="share">📝 学習レポートを送る</button>
   <button class="cta alt" id="again">もう一回</button>
   <button class="cta alt" id="toMap">マップへもどる</button>
+  <section class="day" id="day" aria-labelledby="dayH">
+    <h2 id="dayH">📒 今日の学習レポート</h2>
+    <p id="dayN"></p>
+    <h3>🌱 伸びたスキル</h3>
+    <ul id="dayUp"></ul>
+    <h3>🔍 もう少しのスキル</h3>
+    <ul id="dayLow"></ul>
+    <p class="daynote">記録はこの端末の中だけに保存しています。名前などは入りません。</p>
+    <button class="daydel" id="dayDel" type="button">🗑 記録を消す</button>
+  </section>
 </section>
 
 <!-- 設定と問題づくりだけドパマス＋専用（src/plus/）。プレイ・画面・保存のしくみはドパマスと共有 -->

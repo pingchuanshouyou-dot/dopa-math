@@ -5,7 +5,7 @@ import { SKINS, applySkin, drawFloats, dur, goMap, opening, rankOf, screen, setM
 import { applyCalm, calm, careNote, mayStart, playEnd, playStart } from "./parent.js";
 import { audio, bgmStart, bgmStop, setMuted, sfxCrit, sfxHint, sfxNg, sfxOk, sfxWin, tone } from "./audio.js";
 import { haptic, shareOut } from "./device.js";
-import { cloud, startStorage } from "./storage.js";
+import { Store, cloud, startStorage } from "./storage.js";
 import { addResult, loadStats, saveStats } from "./learner.js";
 export let runId=0,sw=0,ss=0,kind,stg,qn,pts,seen,q,typed="",t0=0,tSum=0,score,combo,maxCombo,done,okN,misses,fever,busy,running=false,
     weakLeft,hlOn,tRaf,tplMiss,hp,hpMax,hearts;
@@ -21,11 +21,24 @@ export function nextQ(){
   q=makeQ(stg.alt?[stg.t[qn%stg.t.length]]:stg.t,level(),seen);seen.add(q.text);qn++;
   showQ();enter();
 }
+/* 長い式は、はみ出さない大きさまで文字を小さくする。
+   ドパマスは1行（横にはみ出さない）、ドパマス＋は2行まで折り返してよい（答えの行がヒントの文字にかぶらない）。
+   いつもの大きさ（CSS）から 1px ずつ下げ、14px より小さくはしない */
+export function fitEq(){
+  const e=$("#eqQ"),r=$("#eqR"),h=$("#hint");
+  e.style.fontSize="";
+  let px=parseFloat(getComputedStyle(e).fontSize);
+  const over=()=>e.scrollWidth>e.clientWidth+1||r.getBoundingClientRect().bottom>h.getBoundingClientRect().top+2;
+  while(px>14&&over()){px-=1;e.style.fontSize=px+"px"}
+}
+// 画面の向きやアドレスバーの出入りで幅・高さが変わったら合わせ直す
+const refit=()=>{if(running&&q)fitEq()};
+addEventListener("resize",refit);window.visualViewport?.addEventListener("resize",refit);
 export function showQ(){
   typed="";hlOn=false;
-  const el=$("#eqQ");el.className=q.text.length>26?"xs":q.text.length>15?"s":"";
+  const el=$("#eqQ");el.className="";
   el.innerHTML=html(q.ast);
-  $("#eqR").className="";draw();
+  $("#eqR").className="";draw();fitEq();
   $("#eq").setAttribute("aria-label",spoken(q.text)+(q.lead?"":" イコール？"));
   sr("問題。"+$("#eq").getAttribute("aria-label")+(q.lead?" しかくに入る数は？":""));
   $("#weak").disabled=weakLeft<=0||q.weak;$("#weakN").textContent=weakLeft;
@@ -112,7 +125,7 @@ export function enter(){
   void card.offsetWidth;
   card.style.transition="transform .12s ease-out,opacity .12s";
   card.style.transform="";card.style.opacity="1";
-  card.classList.remove("hit","miss");
+  card.classList.remove("hit","miss","okb");
 }
 export function burst(){
   if(calm())return;  // 演出をひかえめにする設定（js/parent.js）
@@ -179,7 +192,7 @@ export function press(k){
   if(typed===want)correct();else draw();
 }
 export function correct(){
-  busy=true;draw();card.classList.add("hit");sr("正解！");
+  busy=true;draw();card.classList.add("hit");fx(card,"okb");sr("正解！");
   const dt=(performance.now()-t0)/1000,quick=dt<=QUICK,sp=quick?1.5:1;
   okN++;done++;learn(true);pts+=fever>0?2:1;combo++;maxCombo=Math.max(maxCombo,combo);tSum+=dt;
   // FEVER中に正解した分がクリティカル（2倍）
@@ -248,6 +261,8 @@ $("#pad").addEventListener("click",e=>{
   const b=e.target.closest(".key");if(!b||Date.now()-padPtr<800)return;
   haptic("tap");press(b.dataset.k);
 });
+// ステージ中は、2本指の拡大（iPhone の gesturestart）でテンキーがずれないようにする。マップなどほかの画面では拡大できる
+document.addEventListener("gesturestart",e=>{if(running)e.preventDefault()});
 document.addEventListener("keydown",e=>{
   if(!running)return;
   if(/^[0-9]$/.test(e.key))press(e.key);
@@ -272,9 +287,19 @@ export function startStage(w,s){
     foe=b;$("#say").classList.remove("on");later(()=>say(b.hi,2400),500);
   }
   $("#tMark").style.left=QUICK/LIMIT[w]*100+"%";
-  screen("");hud();nextQ();bgmStart();cancelAnimationFrame(tRaf);tick();
+  screen("");hud();nextQ();bgmStart();cancelAnimationFrame(tRaf);tick();soundTip();
   if(kind!=="normal")pop("BOSS BATTLE!");
 }
+/* 初めて遊ぶときに1回だけ「音が出ないときは」のお知らせを出す。
+   iPhone では消音スイッチ（マナーモード）がオンだと、ほかのアプリの音楽を止めない設定（src/device.js）なので鳴らない */
+export function soundTip(){
+  const k=APP.key+"-soundtip";
+  if(Store.get(k))return;
+  Store.set(k,"1");
+  const e=$("#sndTip");e.hidden=false;
+  setTimeout(()=>{e.hidden=true},7000);
+}
+$("#sndTip").onclick=()=>{$("#sndTip").hidden=true};
 export function starsOf(clear){return clear?hearts>=STAR3?3:hearts>=STAR2?2:1:0}
 export const nextOf=(w,s)=>s<6?[w,s+1]:w<WORLDS.length-1?[w+1,0]:null;
 export let last;

@@ -19,7 +19,8 @@ export function haptic(kind){
     p?.catch?.(()=>{});
     return;
   }
-  if(BUZZ[kind]&&navigator.vibrate)navigator.vibrate(BUZZ[kind]);
+  // 振動できない環境（iPhone の Safari など）では何もしない。代わりに画面の動き（正解ではずむ・まちがいでゆれる）で伝える
+  if(BUZZ[kind]&&typeof navigator.vibrate==="function"){try{navigator.vibrate(BUZZ[kind])}catch(e){}}
 }
 
 /* ---------- 共有 ----------

@@ -24,12 +24,15 @@ export function haptic(kind){
 }
 
 /* ---------- 共有 ----------
-   アプリの中は iOS の共有シート、ブラウザは共有機能、それもなければ LINE を開く */
+   アプリの中は iOS の共有シート、ブラウザは共有機能、それもなければ LINE を開く（外のサイトへ移るのはここだけ。押したときだけ） */
 export async function shareOut(text,title){
   const S=plugin("Share");
   if(S){try{await S.share({text,dialogTitle:title})}catch(e){}return}
   if(navigator.share){try{await navigator.share({text});return}catch(e){if(e.name==="AbortError")return}}
-  window.open("https://line.me/R/msg/text/?"+encodeURIComponent(text),"_blank");
+  // LINE は、ページの中から通信するのではなく、リンク（a 要素）で LINE のページへ移る（Content-Security-Policy の connect-src 'none' のまま使える）
+  const a=document.createElement("a");
+  a.href="https://line.me/R/msg/text/?"+encodeURIComponent(text);a.target="_blank";a.rel="noopener noreferrer";
+  document.body.appendChild(a);a.click();a.remove();
 }
 
 /* ---------- 音の扱い ----------

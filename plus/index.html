@@ -89,6 +89,7 @@
     <p id="opWho"></p>
   </div>
   <p class="note" id="opNote"></p>
+  <a class="forparents" id="toParents" href="../parents.html">保護者の方へ</a>
 </section>
 
 <section id="auth" class="ov" hidden>
@@ -112,6 +113,7 @@
     <p class="how">先のワールドほど、速く正確に解くほどXPがたまってランクが上がります</p>
     <button class="item" id="mRec" role="menuitem">📒 記録</button>
     <button class="item" id="mSkin" role="menuitem">🎨 着せ替え</button>
+    <button class="item" id="mCalm" role="menuitemcheckbox" aria-checked="false">🌙 演出をおさえる：<b id="mCalmV">オフ</b></button>
     <button class="item" id="mParent" role="menuitem">👪 保護者メニュー</button>
     <button class="item" id="mOut" role="menuitem">✏️ ニックネームを変える</button>
   </div>
@@ -159,10 +161,24 @@
   <div class="pset">
     <label>1日の目安時間<select id="pDaily"><option value="0">なし</option><option value="20">20分</option><option value="30">30分</option><option value="45">45分</option><option value="60">60分</option></select></label>
     <label class="pchk"><input type="checkbox" id="pHard">目安時間をこえたら、その日は遊べないようにする</label>
-    <label>休憩の声かけ<select id="pBreak"><option value="0">なし</option><option value="10">10分ごと</option><option value="15">15分ごと</option><option value="20">20分ごと</option></select></label>
-    <label class="pchk"><input type="checkbox" id="pCalm">演出をひかえめにする（フィーバーの虹色・画面のゆれ・赤い点滅・紙吹雪を止める）</label>
+    <label>「ひと休みしよう」の画面<select id="pBreak"><option value="0">出さない</option><option value="10">続けて10分ごと</option><option value="15">続けて15分ごと</option><option value="20">続けて20分ごと</option></select></label>
+    <label class="pchk"><input type="checkbox" id="pCalm">演出をおさえる（背景の動き・画面のゆれ・紙吹雪などの粒子を止める）</label>
   </div>
   <p class="note">この設定は、この端末で遊ぶ全員に使われます</p>
+</section>
+
+<!-- ひと休み：続けて10分遊んだら出す。ボタンを押すまで閉じない（src/parent.js） -->
+<section id="brk" class="ov" role="dialog" aria-modal="true" aria-labelledby="brkH" hidden>
+  <div class="bemo" aria-hidden="true">🍵</div>
+  <h1 id="brkH">ひと休みしよう</h1>
+  <p id="brkMsg"></p>
+  <ul class="brkdo">
+    <li>👀 遠くの景色を20秒ながめる</li>
+    <li>🙆 のびをして、かたを回す</li>
+    <li>💧 水を飲む</li>
+  </ul>
+  <button class="cta" id="brkGo" type="button">続ける</button>
+  <button class="cta alt" id="brkEnd" type="button">ここでおわる</button>
 </section>
 
 <section id="rest" class="ov" hidden>

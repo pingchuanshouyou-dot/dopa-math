@@ -1,0 +1,110 @@
+// 外と通信しないことを、コードとビルドした結果で確かめる（npm test で動く）
+//   ・外のドメインの URL（フォント・CDN・計測・広告など）を読み込んでいない。外への URL は LINE で送るリンクだけ
+//   ・通信の関数（fetch・XMLHttpRequest・WebSocket・sendBeacon など）を使っていない
+//   ・ビルドした HTML と保護者向けページに Content-Security-Policy が入っていて、直書きの <script>・<style>・style 属性がない
+//   ・保護者向けページは、専門家の確認前のたたき台であることがコメントに書いてある
+import { describe, test, expect, beforeAll } from "vitest";
+import { build } from "vite";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { CSP } from "../vite.config.mjs";
+
+const ROOT = path.resolve(import.meta.dirname, "..");
+const OUT = fs.mkdtempSync(path.join(os.tmpdir(), "dopamath-build-"));
+const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+const text = f => /\.(html|js|mjs|css|json|webmanifest|svg|txt)$/.test(f);
+const rel = f => path.relative(ROOT, f).startsWith("..") ? path.relative(OUT, f) : path.relative(ROOT, f);
+
+// 外へ出てもよい URL（押したときにページを移るリンクだけ）
+const ALLOW = [/^https:\/\/line\.me\/R\/msg\/text\/\?$/];
+// 外のドメインらしきもの：http(s)://… と //example.com/… の形
+const URLS = /\b(?:https?:)?\/\/(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?[^\s"'`)<>]*/gi;
+// ブラウザの中で使えるリンクの書き方（名前空間）で、通信しないもの
+const NS = /^https?:\/\/www\.w3\.org\//;
+const NET = /\b(fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|RTCPeerConnection|importScripts|navigator\.serviceWorker)/;
+const TRACK = /(google-analytics|googletagmanager|gtag\(|adsbygoogle|doubleclick|facebook\.net|fonts\.googleapis|fonts\.gstatic|cdnjs|jsdelivr|unpkg|cloudflareinsights|hotjar|clarity\.ms|sentry)/i;
+
+const SOURCES = () => [
+  "index.html", "plus/index.html",
+  ...walk(path.join(ROOT, "src")), ...walk(path.join(ROOT, "public"))
+].map(f => path.resolve(ROOT, f)).filter(text);
+
+// コメントは除いて調べる（コメントの中の説明の URL は読み込まれないので）
+const strip = (s, f) => f.endsWith(".html") ? s.replace(/<!--[\s\S]*?-->/g, "") : f.endsWith(".css") ? s.replace(/\/\*[\s\S]*?\*\//g, "") : s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/[^\n]*/g, "$1");
+
+function scan(files) {
+  const bad = [];
+  for (const f of files) {
+    const s = strip(fs.readFileSync(f, "utf8"), f);
+    for (const m of s.match(URLS) || []) if (!NS.test(m) && !ALLOW.some(a => a.test(m))) bad.push(`${rel(f)}: ${m}`);
+    const n = s.match(NET); if (n) bad.push(`${rel(f)}: 通信の関数 ${n[1]}`);
+    const k = s.match(TRACK); if (k) bad.push(`${rel(f)}: 計測・広告・外のフォントなど ${k[1]}`);
+    if (/@import|url\(\s*["']?(https?:)?\/\//i.test(s)) bad.push(`${rel(f)}: CSS で外のファイルを読む`);
+  }
+  return bad;
+}
+function inlineHtml(f) {
+  const s = fs.readFileSync(f, "utf8").replace(/<!--[\s\S]*?-->/g, ""), bad = [];
+  for (const m of s.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) if (!/\bsrc=/.test(m[1]) || m[2].trim()) bad.push(`${rel(f)}: 直書きの <script>`);
+  if (/<style\b/i.test(s)) bad.push(`${rel(f)}: 直書きの <style>`);
+  if (/\sstyle\s*=/i.test(s)) bad.push(`${rel(f)}: style 属性`);
+  if (/\son[a-z]+\s*=/i.test(s)) bad.push(`${rel(f)}: onclick などの直書き`);
+  for (const m of s.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)) if (/^(https?:)?\/\//i.test(m[1]) && !/^https:\/\/line\.me\//.test(m[1])) bad.push(`${rel(f)}: 外のファイル ${m[1]}`);
+  const csp = s.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
+  if (!csp) bad.push(`${rel(f)}: Content-Security-Policy がない`);
+  else {
+    if (csp[1] !== CSP) bad.push(`${rel(f)}: Content-Security-Policy がほかとちがう`);
+    // <meta> は、読み込むもの（script・link）より前にないと効かない
+    const at = s.indexOf(csp[0]), first = s.search(/<(script|link)\b/i);
+    if (first >= 0 && first < at) bad.push(`${rel(f)}: Content-Security-Policy より前に読み込むものがある`);
+  }
+  return bad;
+}
+
+beforeAll(async () => {
+  await build({ root: ROOT, configFile: path.join(ROOT, "vite.config.mjs"), logLevel: "silent", build: { outDir: OUT, emptyOutDir: true } });
+}, 60000);
+
+describe("外と通信しない", () => {
+  test("Content-Security-Policy の中身", () => {
+    for (const d of ["default-src 'self'", "img-src 'self' data:", "style-src 'self'", "script-src 'self'", "connect-src 'none'"]) expect(CSP).toContain(d);
+    expect(CSP).not.toMatch(/unsafe-inline|unsafe-eval|\*|https?:/);
+  });
+  test("ソース（index.html・src・public）に、外の URL・通信の関数・計測や広告・外のフォントがない", () => {
+    expect(scan(SOURCES())).toEqual([]);
+  });
+  test("ビルドした結果（dist）にも、外の URL・通信の関数・計測や広告・外のフォントがない", () => {
+    const files = walk(OUT).filter(text);
+    expect(files.some(f => f.endsWith(".js"))).toBe(true);
+    expect(scan(files)).toEqual([]);
+  });
+  test("外への URL は、LINE で送るリンク（src/device.js）の1つだけ", () => {
+    const hits = SOURCES().flatMap(f => (strip(fs.readFileSync(f, "utf8"), f).match(URLS) || []).filter(m => !NS.test(m)).map(m => `${rel(f)}: ${m}`));
+    expect(hits).toEqual(["src/device.js: https://line.me/R/msg/text/?"]);
+    expect(fs.readFileSync(path.join(ROOT, "src/device.js"), "utf8")).toMatch(/createElement\("a"\)[\s\S]*rel="noopener noreferrer"/);
+  });
+  test("ビルドした HTML と保護者向けページに CSP が入っていて、直書きの script・style・style 属性がない", () => {
+    const pages = ["index.html", "plus/index.html", "parents.html", "privacy.html", "terms.html"].map(f => path.join(OUT, f));
+    expect(pages.filter(f => !fs.existsSync(f)).map(rel)).toEqual([]);
+    expect(pages.flatMap(inlineHtml)).toEqual([]);
+  });
+  test("src の JS で、innerHTML に style 属性を書いていない（CSP で止められるので data-css を使う）", () => {
+    const bad = walk(path.join(ROOT, "src")).filter(f => f.endsWith(".js")).filter(f => /\sstyle="/.test(strip(fs.readFileSync(f, "utf8"), f))).map(rel);
+    expect(bad).toEqual([]);
+  });
+});
+
+describe("保護者向けページ", () => {
+  const read = f => fs.readFileSync(path.join(ROOT, "public", f), "utf8");
+  test("3つとも、法律の専門家による確認前のたたき台であることがコメントに書いてある", () => {
+    for (const f of ["parents.html", "privacy.html", "terms.html"]) expect(read(f).match(/<!--[\s\S]*?-->/)[0], f).toMatch(/法律の専門家による確認の前の「たたき台」/);
+  });
+  test("問い合わせ先はプレースホルダーのまま（公開前に書きかえる）", () => {
+    for (const f of ["parents.html", "privacy.html", "terms.html"]) expect(read(f), f).toContain("[連絡先を入れる]");
+  });
+  test("トップ画面に「保護者の方へ」のリンクがある（ドパマス＋は1つ上の階層を指す）", () => {
+    expect(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")).toContain('<a class="forparents" id="toParents" href="parents.html">保護者の方へ</a>');
+    expect(fs.readFileSync(path.join(ROOT, "plus/index.html"), "utf8")).toContain('<a class="forparents" id="toParents" href="../parents.html">保護者の方へ</a>');
+  });
+});

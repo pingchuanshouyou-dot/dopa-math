@@ -1,5 +1,5 @@
 /* Dopa-Math プレイ以外の画面：マップ、連続記録、画面の切りかえ、ランク、名前メニュー、着せ替え、記録 */
-import { $, APP, BOSS_HP, LIMIT, NORMAL_N, TIERS, WEAK, WORLDS, makeQ, rnd, stageName, stageTopic } from "./app.js";
+import { $, APP, BOSS_HP, css, LIMIT, NORMAL_N, TIERS, WEAK, WORLDS, makeQ, rnd, stageName, stageTopic } from "./app.js";
 import { drawOya, me, myProg, myRecs, myXp, pop, sid, startStage } from "./main.js";
 import { audio } from "./audio.js";
 import { Store } from "./storage.js";
@@ -37,15 +37,15 @@ export function drawMap(){
   $("#wNo").textContent=`WORLD ${mapW+1}`;$("#wName").textContent=`${W.emo} ${W.name}`;$("#wDesc").textContent=W.desc;
   $("#wPrev").disabled=mapW===0;$("#wNext").disabled=mapW===WORLDS.length-1;
   const nowS=[0,1,2,3,4,5,6].find(s=>unlocked(mapW,s)&&!cleared(sid(mapW,s)));
-  let h=`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${PTS.map(p=>p.join(",")).join(" ")}" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.6" stroke-dasharray="3 2.4" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width:6px"/></svg>`;
-  [...DECO[mapW]].forEach((e,i)=>{h+=`<span class="deco" style="left:${[6,82,10,84][i]}%;top:${[8,30,62,84][i]}%">${e}</span>`});
+  let h=`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${PTS.map(p=>p.join(",")).join(" ")}" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.6" stroke-dasharray="3 2.4" stroke-linecap="round" vector-effect="non-scaling-stroke" data-css="stroke-width:6px"/></svg>`;
+  [...DECO[mapW]].forEach((e,i)=>{h+=`<span class="deco" data-css="left:${[6,82,10,84][i]}%;top:${[8,30,62,84][i]}%">${e}</span>`});
   PTS.forEach(([x,y],s)=>{
     const id=sid(mapW,s),un=unlocked(mapW,s),st=myProg[id]||0,boss=s===3?"mid":s===6?"big":"";
     const label=!un?"🔒":boss?W.boss[s===3?0:1].e:id;
-    h+=`<button class="node ${boss} ${un?st?"done":"":"lock"} ${s===nowS?"now":""}" style="left:${x}%;top:${y}%" data-s="${s}" aria-label="ステージ${id}${un?"":"（まだ遊べません）"}">${label}${st?`<span class="st">${"★".repeat(st)}${"☆".repeat(3-st)}</span>`:""}</button>`;
+    h+=`<button class="node ${boss} ${un?st?"done":"":"lock"} ${s===nowS?"now":""}" data-css="left:${x}%;top:${y}%" data-s="${s}" aria-label="ステージ${id}${un?"":"（まだ遊べません）"}">${label}${st?`<span class="st">${"★".repeat(st)}${"☆".repeat(3-st)}</span>`:""}</button>`;
   });
   if(!unlocked(mapW,0))h+=`<div class="wlock">🔒 WORLD ${mapW}のボスをたおすと解放</div>`;
-  const box=$("#mapbox");box.innerHTML=h;box.style.background=`linear-gradient(170deg,${W.c2},${W.c1})`;
+  const box=$("#mapbox");box.innerHTML=h;css(box);box.style.background=`linear-gradient(170deg,${W.c2},${W.c1})`;
 }
 $("#wPrev").onclick=()=>{if(mapW>0){mapW--;drawMap()}};
 $("#wNext").onclick=()=>{if(mapW<WORLDS.length-1){mapW++;drawMap()}};
@@ -119,9 +119,9 @@ export function saveSkin(v){Store.set(skinKey(),JSON.stringify({...loadSkin(),..
 export function drawSkins(){
   const cur=loadSkin().skin||"base";
   $("#skins").innerHTML=Object.entries(SKINS).map(([k,v])=>{const ok=skinOk(k),n=v.need;
-    return `<button class="skin ${k===cur?"sel":""}" data-k="${k}" ${ok?"":"disabled"}><span class="sw">${v.c.map(c=>`<i style="background:${c}"></i>`).join("")}</span>${v.n}<small>${ok?(k===cur?"使用中":""):n.stars?`★${n.stars}で解放（いま★${starSum()}）`:`ランク${n.rank}で解放`}</small></button>`}).join("");
+    return `<button class="skin ${k===cur?"sel":""}" data-k="${k}" ${ok?"":"disabled"}><span class="sw">${v.c.map(c=>`<i data-css="background:${c}"></i>`).join("")}</span>${v.n}<small>${ok?(k===cur?"使用中":""):n.stars?`★${n.stars}で解放（いま★${starSum()}）`:`ランク${n.rank}で解放`}</small></button>`}).join("");
   const o=$("#oshis");o.hidden=cur!=="oshi";
-  o.innerHTML=OSHI.map(c=>`<button style="background:${c}" data-c="${c}" class="${loadSkin().oshi===c?"sel":""}" aria-label="推し色 ${c}"></button>`).join("");
+  o.innerHTML=OSHI.map(c=>`<button data-css="background:${c}" data-c="${c}" class="${loadSkin().oshi===c?"sel":""}" aria-label="推し色 ${c}"></button>`).join("");css(o);css($("#skins"));
 }
 $("#mSkin").onclick=()=>{$("#umenu").hidden=true;drawSkins();$("#skinSheet").hidden=false};
 $("#skins").onclick=e=>{const b=e.target.closest(".skin");if(b&&!b.disabled)saveSkin({skin:b.dataset.k})};
@@ -130,7 +130,7 @@ $("#skinX").onclick=()=>$("#skinSheet").hidden=true;
 $("#skinSheet").onclick=e=>{if(e.target.id==="skinSheet")$("#skinSheet").hidden=true};
 
 // オープニングで数字と記号をふわふわ流す
-export function drawFloats(){const ch="0123456789+−×÷=";let h="";for(let i=0;i<18;i++)h+=`<span class="fl" style="left:${rnd(0,92)}%;font-size:${rnd(28,70)}px;animation-duration:${rnd(9,20)}s;animation-delay:-${rnd(0,20)}s">${ch[rnd(0,ch.length-1)]}</span>`;$("#fls").innerHTML=h}
+export function drawFloats(){const ch="0123456789+−×÷=";let h="";for(let i=0;i<18;i++)h+=`<span class="fl" data-css="left:${rnd(0,92)}%;font-size:${rnd(28,70)}px;animation-duration:${rnd(9,20)}s;animation-delay:-${rnd(0,20)}s">${ch[rnd(0,ch.length-1)]}</span>`;$("#fls").innerHTML=h;css($("#fls"))}
 export const z=x=>String(x).padStart(2,"0");
 export function when(t){const d=new Date(t);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}（${"日月火水木金土"[d.getDay()]}） ${z(d.getHours())}:${z(d.getMinutes())}`}
 export const dur=s=>s<60?s.toFixed(1)+"秒":`${Math.floor(s/60)}分${z(Math.floor(s%60))}秒`;

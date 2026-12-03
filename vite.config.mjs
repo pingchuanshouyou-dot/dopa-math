@@ -31,6 +31,27 @@ function topNames(code) {
   }
   return names;
 }
+/* ---------- Content-Security-Policy（子どもが使うので、外とは一切通信しない） ----------
+   ・読み込むのは同じ場所（'self'）のファイルだけ。外のフォント・計測・広告・CDN は使わない
+   ・画像は同じ場所と data: だけ。style 属性や <script> の直書きも使わない
+   ・connect-src 'none'：ページの中から fetch・XHR・WebSocket などで通信しない
+   ・LINE で送るときは、リンク（a 要素）で LINE のページへ移るだけ（通信ではなく、押したときのページの移動）
+   GitHub Pages ではヘッダーを付けられないので、ビルドした HTML の <meta> に入れる。
+   開発中（npm run dev）は Vite の自動更新が通信を使うので入れない。public/ の保護者向けページにも同じものを書いてある */
+export const CSP = [
+  "default-src 'self'", "img-src 'self' data:", "style-src 'self'", "script-src 'self'", "connect-src 'none'",
+  "font-src 'self'", "media-src 'self'", "manifest-src 'self'", "object-src 'none'", "frame-src 'none'", "worker-src 'none'",
+  "base-uri 'self'", "form-action 'none'"
+].join("; ");
+function csp() {
+  return {
+    name: "dopamath-csp",
+    apply: "build",
+    transformIndexHtml(html) {
+      return html.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${CSP}">`);
+    }
+  };
+}
 function exposeForTests() {
   return {
     name: "dopamath-expose-for-tests",
@@ -44,9 +65,10 @@ function exposeForTests() {
 
 export default defineConfig({
   base: "./",  // GitHub Pages の /dopa-math/ の下でも、ほかの場所でも動くように相対パスにする
-  plugins: process.env.DM_TEST ? [exposeForTests()] : [],
+  plugins: process.env.DM_TEST ? [csp(), exposeForTests()] : [csp()],
   build: {
     outDir: process.env.DM_TEST ? "dist-test" : "dist",
+    modulePreload: { polyfill: false },  // 古いブラウザ用の先読みの仕組みは fetch を使うので入れない（connect-src 'none'）
     rollupOptions: { input: { main: resolve(root, "index.html"), plus: resolve(root, "plus/index.html") } }
   },
   test: {

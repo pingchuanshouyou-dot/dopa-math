@@ -90,20 +90,22 @@ exports.tests = [
     assert.match(await t.page.getAttribute('meta[name="viewport"]', "content"), /viewport-fit=cover/);
   }},
   { name: "ホーム画面に追加（PWA）：アプリの名前・アイコン・全画面の設定がある", fn: async t => {
-    const m = await t.ev(async () => { const l = document.querySelector('link[rel="manifest"]'); const r = await fetch(l.href); return { ok: r.ok, ...(await r.json()) }; });
+    // ページの中からは通信できない（CSP の connect-src 'none'）ので、テストの側から読む
+    const get = async sel => t.page.request.get(await t.page.$eval(sel, l => l.href));
+    const mr = await get('link[rel="manifest"]'), m = { ok: mr.ok(), ...(await mr.json()) };
     assert.ok(m.ok);
     assert.strictEqual(m.short_name, "ドパマス");
     assert.strictEqual(m.display, "standalone");
     assert.ok(m.icons.some(i => i.sizes === "512x512"));
     for (const sel of ['link[rel="apple-touch-icon"]', 'meta[name="apple-mobile-web-app-capable"]', 'meta[name="apple-mobile-web-app-status-bar-style"]'])
       assert.ok(await t.page.locator(sel).count(), sel);
-    const icon = await t.ev(async () => (await fetch(document.querySelector('link[rel="apple-touch-icon"]').href)).status);
+    const icon = (await get('link[rel="apple-touch-icon"]')).status();
     assert.strictEqual(icon, 200);
   }},
   { name: "ドパマス＋もホーム画面に追加でき、ドパマスとは別のアプリになる", fn: async t => {
     const p = await open("local", { path: "plus/" });
     try {
-      const m = await p.ev(async () => (await fetch(document.querySelector('link[rel="manifest"]').href)).json());
+      const m = await (await p.page.request.get(await p.page.$eval('link[rel="manifest"]', l => l.href))).json();
       assert.strictEqual(m.short_name, "ドパマス＋");
       assert.strictEqual(m.scope, "./");
     } finally { await p.close(); }

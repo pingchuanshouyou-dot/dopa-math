@@ -40,8 +40,7 @@ hotfix/login-error
 
 ## 公開する流れ
 
-1. `develop` で、`index.html` の中の `?v=` の番号（CSS・JSの読み込み10か所）を新しいバージョンに置きかえる
-   - スマホに古いファイルが残って、新旧が混ざるのを防ぐため
+1. `develop` で `npm test` と `npm run test:e2e` がすべて通ることを確かめる
 2. Claudeのプレビューページで、作業中の版を本物のスマホで確かめる（README の「スマホで確認する」）
 3. `develop` から `main` に向けてPRを出す（タイトル例: `release: v1.3.0`）
 4. **Create a merge commit**（普通のマージ）で `main` に取り込む
@@ -97,7 +96,8 @@ hotfix/login-error
 
 | 場所 | 対象 |
 |---|---|
-| `engine` | 問題の作り方・計算・ヒント・弱体化 |
+| `problems` | 問題の作り方・計算・ヒント・弱体化 |
+| `learner` | スキルごとの正答率・難しさ |
 | `keypad` | テンキーと入力判定 |
 | `timer` | 制限時間 |
 | `boss` | ボス戦 |
@@ -105,7 +105,7 @@ hotfix/login-error
 | `result` | 結果画面・認定証カード |
 | `rank` | ランク・称号・XP |
 | `skin` | 着せ替え |
-| `auth` | 新規登録・ログイン |
+| `auth` | ニックネーム |
 | `record` | 記録・連続記録・保存 |
 | `share` | 学習レポートの共有 |
 

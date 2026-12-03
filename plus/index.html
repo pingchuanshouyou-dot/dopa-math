@@ -5,10 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dopa-Math＋</title>
 <!-- 画面の見た目はドパマスと共有。積分記号や穴□の見た目だけ css/plus.css で足す -->
-<link rel="stylesheet" href="../css/base.css?v=1.0.0">
-<link rel="stylesheet" href="../css/play.css?v=1.0.0">
-<link rel="stylesheet" href="../css/screens.css?v=1.0.0">
-<link rel="stylesheet" href="css/plus.css?v=1.0.0">
+<link rel="stylesheet" href="../src/style.css">
+<link rel="stylesheet" href="../src/plus/plus.css">
 </head>
 <body>
 <div id="app">
@@ -63,13 +61,11 @@
   <p class="tag">積分だって、脳汁ドバァ。</p>
   <div class="opbtns" id="opLoad"><p>読み込み中…</p></div>
   <div class="opbtns" id="opGuest" hidden>
-    <button class="cta" id="goReg">新規登録</button>
-    <button class="cta ghost" id="goLogin">ログイン</button>
+    <button class="cta" id="goReg">▶ はじめる</button>
   </div>
   <div class="opbtns" id="opUser" hidden>
     <button class="cta" id="goPlay">▶ はじめる</button>
     <p id="opWho"></p>
-    <button class="cta alt" id="goSwitch">別の名前でログイン</button>
   </div>
   <p class="note" id="opNote"></p>
 </section>
@@ -78,13 +74,11 @@
   <button class="topbtn l" id="authBack">← 戻る</button>
   <h1 id="authT"></h1>
   <form class="form" id="authF" novalidate>
-    <label><span id="aNameT">名前</span><input id="aName" autocomplete="username" maxlength="20" autocapitalize="off"></label>
-    <label id="aPwL">パスワード <small>6文字以上</small><span class="pw"><input id="aPw" type="password"><button type="button" id="aEye" aria-label="パスワードを表示" aria-pressed="false">👁️</button></span></label>
-    <p class="note" id="aNote" hidden>ニックネームはこの端末の中にだけ保存して、外には送りません</p>
+    <label><span id="aNameT">ニックネーム</span><input id="aName" autocomplete="nickname" maxlength="10" autocapitalize="off"></label>
+    <p class="note" id="aNote">ニックネームはこの端末の中にだけ保存して、外には送りません</p>
     <p class="err" id="aErr"></p>
     <button class="cta" id="aGo"></button>
   </form>
-  <button class="cta alt" id="authSwap"></button>
 </section>
 
 <section id="map" class="ov" hidden>
@@ -98,7 +92,7 @@
     <button class="item" id="mRec" role="menuitem">📒 記録</button>
     <button class="item" id="mSkin" role="menuitem">🎨 着せ替え</button>
     <button class="item" id="mParent" role="menuitem">👪 保護者メニュー</button>
-    <button class="item out" id="mOut" role="menuitem">ログアウト</button>
+    <button class="item" id="mOut" role="menuitem">✏️ ニックネームを変える</button>
   </div>
   <button class="topbtn" id="streak" aria-live="polite"></button>
   <div class="oya" id="oyaM" role="progressbar" aria-label="今日のごほうびゲージ" aria-valuemin="0" aria-valuemax="100"><span>🎁 ごほうび</span><div class="bar"><i id="oyaBarM"></i></div><b id="oyaTxtM"></b></div>
@@ -183,15 +177,12 @@
   <button class="cta alt" id="toMap">マップへもどる</button>
 </section>
 
-<!-- 設定と問題エンジンだけドパマス＋専用。プレイ・画面・ログイン・保存のしくみはドパマスと共有 -->
-<script src="js/config.js?v=1.0.0"></script>
-<script src="js/engine.js?v=1.0.0"></script>
-<script src="../js/device.js?v=1.0.0"></script>
-<script src="../js/sound.js?v=1.0.0"></script>
-<script src="../js/game.js?v=1.0.0"></script>
-<script src="../js/screens.js?v=1.0.0"></script>
-<script src="../js/account.js?v=1.0.0"></script>
-<script src="../js/parent.js?v=1.0.0"></script>
-<script src="../js/cloud.js?v=1.0.0"></script>
+<!-- 設定と問題づくりだけドパマス＋専用（src/plus/）。プレイ・画面・保存のしくみはドパマスと共有 -->
+<script type="module">
+import { boot } from "../src/main.js";
+import * as config from "../src/plus/config.js";
+import * as problems from "../src/plus/problems.js";
+boot(config, problems);
+</script>
 </body>
 </html>

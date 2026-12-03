@@ -1,4 +1,5 @@
 // 見た目のチェック。スマホサイズ（375×667）で主な画面の写真を撮り、前の写真と1ピクセル単位で比べる
+// 写真はテスト用のビルド（dist-test）で撮るので、先に npm run test:e2e か DM_TEST=1 npx vite build をしておく
 //   写真を撮る:   node tests/visual.js shot <保存先フォルダ>
 //   2回分を比べる: node tests/visual.js compare <フォルダA> <フォルダB>
 // 乱数と日時を固定し、アニメーションを止めて撮るので、コードの見た目が同じなら写真もまったく同じになる
@@ -19,7 +20,7 @@ async function shot(dir) {
   const freeze = () => t.ev(() => { running = false; cancelAnimationFrame(tRaf); clearTimeout(bgT); $("#tBar").style.transform = "scaleX(.6)"; $("#tBar").className = "mid"; });
 
   await snap("01-open");
-  await p.click("#goReg"); await p.fill("#aName", "まひろ"); await p.fill("#aPw", "secret1"); await snap("02-register");
+  await p.click("#goReg"); await p.fill("#aName", "まひろ"); await snap("02-register");
   await p.click("#aGo"); await p.waitForTimeout(400); await snap("03-map");
   await p.click("#who"); await snap("04-menu");
   await p.click("#mSkin"); await snap("05-skins");

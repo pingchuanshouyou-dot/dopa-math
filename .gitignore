@@ -1,3 +1,5 @@
 node_modules/
 # 見た目チェックで撮った写真（毎回作り直すので入れない）
 tests/shots/
+dist/
+dist-test/

@@ -1,6 +1,8 @@
-/* Dopa-Math 出題エンジン。画面には一切さわらない（ブラウザなしでもテストできるように） */
+/* Dopa-Math 問題づくり。画面には一切さわらない純粋な関数だけ（Node でもそのままテストできる）。
+   乱数を使う関数（build・makeQ・weaken）は、最後の引数 rand で乱数を差し替えられる */
 /* ---------- 出題エンジン（式の木を作って、計算・表示・ヒント・弱体化に使う） ---------- */
-const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+// 乱数。rand（0以上1未満を返す関数）を渡すと差し替えられる。テストではシードを固定した乱数を渡す
+export const rnd=(a,b,rand=Math.random)=>a+Math.floor(rand()*(b-a+1));
 
 // 分数で正確に計算する（小数も分数として持つので誤差が出ない）
 const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b)[a,b]=[b,a%b];return a||1};
@@ -23,7 +25,7 @@ const W=(b,e)=>({t:"w",b,e});
 const U=e=>({t:"u",e});
 const add=(l,r)=>B("+",l,r),sub=(l,r)=>B("−",l,r),mul=(l,r)=>B("×",l,r),div=(l,r)=>B("÷",l,r);
 
-function ev(x){
+export function ev(x){
   switch(x.t){
     case "n":return x.v;
     case "b":{const r=ev(x.r);if(x.op==="÷"&&r.n===0)throw new Error("÷0");return QOP[x.op](ev(x.l),r)}
@@ -56,7 +58,7 @@ const decStr=q=>{let k=0;while(10**k%q.d&&k<6)k++;const s=String(Math.abs(q.n)*(
   return (q.n<0?"-":"")+(k?s.slice(0,-k)+"."+s.slice(-k):s)};
 
 // 表示用HTML。全部の文字を .tk で包んで、ヒントで光らせたり暗くしたりできるようにする
-function html(x){
+export function html(x){
   const tk=(s,c="")=>`<span class="tk${c}">${s}</span>`;
   const nd=(x,inner)=>`<span class="nd" data-i="${x.id}">${inner}</span>`;
   switch(x.t){
@@ -73,7 +75,7 @@ function html(x){
     case "u":return nd(x,tk("−"," sg")+html(x.e));
   }
 }
-function text(x){
+export function text(x){
   switch(x.t){
     case "n":{const a=Math.abs(x.v.n),body=x.f==="f"?a+"/"+x.v.d:x.f==="d"?decStr(Q(a,x.v.d)):String(a);
       return x.v.n<0?(x.bare?"−"+body:"(−"+body+")"):x.plus?"(+"+body+")":body}
@@ -92,28 +94,28 @@ function findPar1(x){for(const c of kids(x)){const r=findPar(c);if(r)return r}re
 function findPow(x){if(x.t==="w")return x;for(const c of kids(x)){const r=findPow(c);if(r)return r}return null}
 function findMul(x,inMul){const m=x.t==="b"&&(x.op==="×"||x.op==="÷");if(m&&!inMul)return x;for(const c of kids(x)){const r=findMul(c,m);if(r)return r}return null}
 function findAdd(x){if(x.t!=="b")return null;return findAdd(x.l)||x}
-function chunk(root){
+export function chunk(root){
   const p=findPar(root);
   if(p)return chunk(p.e)||p;  // かっこの中にも順番があれば、中の最初の塊まで絞る
   const c=findPow(root)||findMul(root,false)||findAdd(root);
   return c&&c!==root?c:null;
 }
-function clashes(x,out=[]){
+export function clashes(x,out=[]){
   if(x.t==="b"&&(x.op==="+"||x.op==="−")&&x.r.t==="n"&&(x.r.v.n<0||x.r.plus))out.push([x.id,x.r.id]);
   kids(x).forEach(c=>clashes(c,out));return out;
 }
 
 /* ---------- 乱数係：弱体化のとき、形の選び方は同じまま数字だけ小さくする ---------- */
-function Gen(L,replay){
+function Gen(L,replay,rand=Math.random){
   const ch=[];let i=0;
   return{
     L,ch,weak:!!replay,
-    c(k){const v=replay?(i<replay.length?replay[i++]:0)%k:rnd(0,k-1);if(!replay)ch.push(v);return v},
+    c(k){const v=replay?(i<replay.length?replay[i++]:0)%k:rnd(0,k-1,rand);if(!replay)ch.push(v);return v},
     s(){return this.c(2)?-1:1},
     op(){return this.c(2)?"−":"+"},
     pick(a){return a[this.c(a.length)]},
     k(...a){return a[Math.min(L,a.length-1)]},
-    n(lo,hi){if(replay){const l=Math.min(lo,2);return rnd(l,Math.max(l,Math.min(hi,2)))}return rnd(lo,Math.max(lo,hi))}  // 弱体化は1か2だけ
+    n(lo,hi){if(replay){const l=Math.min(lo,2);return rnd(l,Math.max(l,Math.min(hi,2)),rand)}return rnd(lo,Math.max(lo,hi),rand)}  // 弱体化は1か2だけ
   };
 }
 const nzd=(g,lo,hi,d)=>{let t=g.n(lo,hi);while(gcd(t,d)>1)t+=1;return t};  // d と約分できない数（分数がきれいに残るように）
@@ -130,7 +132,7 @@ const divS=g=>{const b=g.s()*g.n(2,g.k(3,4,4)),q=g.s()*g.n(1,g.k(3,4,4));return 
 
 /* 暗算の重さで手が止まらないよう、World 1〜2 は最後まで1桁、World 3〜5 も小さい数だけ。
    そのかわり L（0→1→2）で使う数の上限を上げて、ステージの後半ほど手応えが出るようにする */
-const T={
+export const T={
   // World 1 マイナスの草原：カッコなし・1桁
   a1_negans:{n:"答えがマイナスになる引き算",f:g=>{const a=g.n(1,g.k(4,6,8));return sub(I(a),I(g.n(a+1,Math.max(a+1,big(g)))))}},
   a1_negstart:{n:"マイナスから始まる計算",f:g=>opj(g.op(),Ib(-g.n(1,big(g))),I(g.n(1,big(g))))},
@@ -183,7 +185,7 @@ const T={
 
 /* ---------- ワールドとステージ ---------- */
 // st: n=ステージ名 t=出る問題の型 L=難しさの上乗せ alt=型を交互に出す
-const WORLDS=[
+export const WORLDS=[
   {name:"マイナスの草原",emo:"🌷",desc:"カッコなしの足し算・引き算。数直線の移動と、3つの数",c1:"#3ccf8e",c2:"#c8f7a6",
     boss:[{n:"マイナスうさぴょん",e:"🐰",hi:"マイナスでバグらせてやるぴょん🐰",ow:"ぴょえ〜ん🥺"},{n:"ゆめかわユニコーン",e:"🦄",hi:"ゆめかわ計算でとかしてあげる🦄",ow:"ツノ折れたんだけど…🥺"}],
     st:[{n:"答えがマイナスになる引き算",t:["a1_negans"]},{n:"マイナスから始まる計算",t:["a1_negstart"]},{n:"2つの数の加減ミックス",t:["a1_negans","a1_negstart"]},
@@ -215,29 +217,36 @@ const WORLDS=[
         {n:"逆数にして約分する割り算",t:["a5_fdiv"]},{n:"分数の掛け算・割り算ミックス",t:["a5_fdiv","a5_fmul"]},
         {n:"全ワールドの総まとめ",t:["a5_final","a5_final","a1_long","a2_subneg","a3_div","a4_mulback","a4_par","a5_fmul","a5_fdiv"]}]}
 ];
-const stageName=(w,s)=>s===3?WORLDS[w].boss[0].n:s===6?WORLDS[w].boss[1].n:WORLDS[w].st[s].n;
-const stageTopic=(w,s)=>WORLDS[w].st[s].n;
+export const stageName=(w,s)=>s===3?WORLDS[w].boss[0].n:s===6?WORLDS[w].boss[1].n:WORLDS[w].st[s].n;
+export const stageTopic=(w,s)=>WORLDS[w].st[s].n;
 
 // 1問つくる。答えが整数でなかったり、出たことのある式なら作り直す
-function build(tpl,L,replay){
-  const g=Gen(L,replay),raw=T[tpl].f(g),v=ev(raw);
+// replay: 弱体化のとき、元の問題の選び方（ch）をなぞる
+export function build(tpl,L,replay,rand=Math.random){
+  const g=Gen(L,replay,rand),raw=T[tpl].f(g),v=ev(raw);
   if(v.d!==1||Math.abs(v.n)>9999)return null;
   const ast=norm(raw);
   return{tpl,L,ch:g.ch,ast,text:text(ast),ans:v.n,weak:!!replay};
 }
-function makeQ(tpls,L,seen){
+export function makeQ(tpls,L,seen,rand=Math.random){
   for(let i=0;i<80;i++){
-    const t=tpls[i<40?rnd(0,tpls.length-1):i%tpls.length];
-    let q=null;try{q=build(t,L)}catch(e){}
+    const t=tpls[i<40?rnd(0,tpls.length-1,rand):i%tpls.length];
+    let q=null;try{q=build(t,L,null,rand)}catch(e){}
     if(q&&!seen.has(q.text))return q;
   }
-  return build(tpls[0],L);
+  return build(tpls[0],L,null,rand);
 }
 // 数字だけ消した骨組み。符号やかっこの並びが同じかどうかを比べる
-const shape=t=>t.replace(/\d+(\.\d+)?(\/\d+)?/g,"#");
-function weaken(q){
+export const shape=t=>t.replace(/\d+(\.\d+)?(\/\d+)?/g,"#");
+export function weaken(q,rand=Math.random){
   let any=null;
-  for(let i=0;i<80;i++){let w=null;try{w=build(q.tpl,q.L,q.ch)}catch(e){}
+  for(let i=0;i<80;i++){let w=null;try{w=build(q.tpl,q.L,q.ch,rand)}catch(e){}
     if(!w||w.text===q.text)continue;if(shape(w.text)===shape(q.text))return w;any=any||w}
   return any;
+}
+
+/* ---------- シードを固定できる乱数（テスト用。同じシードなら毎回同じ問題が出る） ---------- */
+export function mulberry32(seed){
+  let a=seed>>>0;
+  return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 }

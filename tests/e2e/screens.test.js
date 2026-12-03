@@ -58,8 +58,6 @@ exports.tests = [
     assert.strictEqual(await t.ev(() => document.documentElement.dataset.skin), "cafe");
     await p.reload(); await p.waitForFunction(() => document.querySelector("#opLoad").hidden);
     assert.strictEqual(await t.ev(() => document.documentElement.dataset.skin), "cafe");
-    await p.click("#goPlay"); await p.click("#who"); await p.click("#mOut"); await p.waitForTimeout(300);
-    assert.strictEqual(await t.ev(() => document.documentElement.dataset.skin), undefined, "ログアウトで元に戻る");
   }},
   { name: "星が5つになった瞬間に「着せ替え解放」のお知らせが出る", fn: async t => {
     await t.register();

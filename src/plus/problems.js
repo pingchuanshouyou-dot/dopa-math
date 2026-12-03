@@ -1,7 +1,9 @@
 /* Dopa-Math＋ 出題エンジン（積分）。画面には一切さわらない。
    答えの式に1つだけ穴 □ をあけ、穴に入る整数を打たせる。ドパマスと同じ関数名（build・makeQ・weaken・html・chunk…）を用意して、
-   プレイ画面のコード（../js/game.js など）をそのまま使えるようにしている */
-const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+   プレイ画面のコード（src/main.js など）をそのまま使えるようにしている。
+   画面には一切さわらない純粋な関数だけ。乱数は最後の引数 rand で差し替えられる */
+// 乱数。rand（0以上1未満を返す関数）を渡すと差し替えられる。テストではシードを固定した乱数を渡す
+export const rnd=(a,b,rand=Math.random)=>a+Math.floor(rand()*(b-a+1));
 
 /* ---------- 問題の書き方 ----------
    T の各型は、次の短い記法で式を書く。render() が画面用のHTMLと、文字だけの版（重複チェックや例題用）に変換する
@@ -60,14 +62,14 @@ const term=(c,p)=>p===0?String(Math.abs(c)):(Math.abs(c)===1?"":Math.abs(c))+"x"
 const lin=(a,b)=>`${cf(a)}x${b?sgn(b)+Math.abs(b):""}`; // ax + b
 
 /* ---------- 乱数係：弱体化のとき、形の選び方は同じまま数字だけ小さくする ---------- */
-function Gen(L,replay){
+function Gen(L,replay,rand=Math.random){
   const ch=[];let i=0;
   return{
     L,ch,weak:!!replay,
-    c(k){const v=replay?(i<replay.length?replay[i++]:0)%k:rnd(0,k-1);if(!replay)ch.push(v);return v},
+    c(k){const v=replay?(i<replay.length?replay[i++]:0)%k:rnd(0,k-1,rand);if(!replay)ch.push(v);return v},
     s(){return this.c(2)?-1:1},
     k(...a){return a[Math.min(L,a.length-1)]},
-    n(lo,hi){if(replay){const l=Math.min(lo,2);return rnd(l,Math.max(l,Math.min(hi,2)))}return rnd(lo,Math.max(lo,hi))}  // 弱体化は1か2だけ
+    n(lo,hi){if(replay){const l=Math.min(lo,2);return rnd(l,Math.max(l,Math.min(hi,2)),rand)}return rnd(lo,Math.max(lo,hi),rand)}  // 弱体化は1か2だけ
   };
 }
 
@@ -76,7 +78,7 @@ function Gen(L,replay){
    定積分は F のかわりに { lo, hi: 端（数）, val: 穴に A を入れたときの値 } を持つ。
    f・F・val はテストで「微分すると元にもどるか」「数値で積分した値と合うか」を確かめるためのもの
    h はヒントの一言（答えそのものは言わない） */
-const T={
+export const T={
   // World 1 べき乗の草原：基本の関数
   w1_pow:{n:"xⁿ の不定積分",h:"💡 xⁿ を積分すると、次数が1つ上がって、その次数で割った形になるよ",f:g=>{
     const n=g.n(2,g.k(3,4,5)),k=g.s()*g.n(1,g.k(3,5,7)),a=k*(n+1);
@@ -203,7 +205,7 @@ const T={
 // st: n=ステージ名 t=出る問題の型 L=難しさの上乗せ alt=型を交互に出す
 const ALL1=["w1_pow","w1_poly","w1_trig","w1_exp","w1_root"],ALL2=["w2_pow","w2_exp","w2_trig","w2_recip","w2_root"],
       ALL3=["w3_poly","w3_exp","w3_trig","w3_log","w3_lnpow"],ALL4=["w4_xexp","w4_xtrig","w4_log","w4_x2exp","w4_exptrig"];
-const WORLDS=[
+export const WORLDS=[
   {name:"べき乗の草原",emo:"🌷",desc:"xⁿ・三角関数・eˣ・1/x など、基本の関数の不定積分",c1:"#3ccf8e",c2:"#c8f7a6",
     boss:[{n:"インテグラひよこ",e:"🐣",hi:"∫ってヘビじゃないぴよ🐣",ow:"ぴよ〜っ🥺"},{n:"プラスシーアルパカ",e:"🦙",hi:"+C を忘れたら許さないパカ🦙",ow:"Cまで書いてるパカ…"}],
     st:[{n:"xⁿ の不定積分",t:["w1_pow"]},{n:"多項式の不定積分",t:["w1_poly"]},{n:"三角関数の不定積分",t:["w1_trig"]},
@@ -235,38 +237,44 @@ const WORLDS=[
         {n:"部分積分の定積分",t:["w5_parts"]},{n:"不定積分の総まとめ",t:["w1_poly","w2_pow","w2_trig","w3_poly","w3_trig","w4_xexp","w4_log"]},
         {n:"積分の総まとめ",t:["w5_poly","w5_basic","w5_sub","w5_parts","w2_pow","w3_log","w4_x2exp","w4_exptrig"]}]}
 ];
-const stageName=(w,s)=>s===3?WORLDS[w].boss[0].n:s===6?WORLDS[w].boss[1].n:WORLDS[w].st[s].n;
-const stageTopic=(w,s)=>WORLDS[w].st[s].n;
+export const stageName=(w,s)=>s===3?WORLDS[w].boss[0].n:s===6?WORLDS[w].boss[1].n:WORLDS[w].st[s].n;
+export const stageTopic=(w,s)=>WORLDS[w].st[s].n;
 
 /* ---------- 出題 ---------- */
 const LEAD='<b class="bl">□</b> = ';  // 答えの行は「□ = 2」の形
-function build(tpl,L,replay){
-  const g=Gen(L,replay),p=T[tpl].f(g);
+export function build(tpl,L,replay,rand=Math.random){
+  const g=Gen(L,replay,rand),p=T[tpl].f(g);
   if(!Number.isInteger(p.ans)||Math.abs(p.ans)>999)return null;
   const r=render(p.d);
   return{tpl,L,ch:g.ch,ast:r,text:r.t,ans:p.ans,lead:LEAD,weak:!!replay,math:p};
 }
-function makeQ(tpls,L,seen){
+export function makeQ(tpls,L,seen,rand=Math.random){
   for(let i=0;i<80;i++){
-    const t=tpls[i<40?rnd(0,tpls.length-1):i%tpls.length];
-    let q=null;try{q=build(t,L)}catch(e){}
+    const t=tpls[i<40?rnd(0,tpls.length-1,rand):i%tpls.length];
+    let q=null;try{q=build(t,L,null,rand)}catch(e){}
     if(q&&!seen.has(q.text))return q;
   }
-  return build(tpls[0],L);
+  return build(tpls[0],L,null,rand);
 }
 // 数字（右上の小さい数字も）を消した骨組み。符号やかっこの並びが同じかどうかを比べる。
 // 「#」に置きかえずに消すのは、係数が1になると書かなくなる（2x³ → x³）ので、それも同じ形とみなすため
-const shape=t=>t.replace(/[\d⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,"");
-function weaken(q){
+export const shape=t=>t.replace(/[\d⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,"");
+export function weaken(q,rand=Math.random){
   let any=null;
-  for(let i=0;i<80;i++){let w=null;try{w=build(q.tpl,q.L,q.ch)}catch(e){}
+  for(let i=0;i<80;i++){let w=null;try{w=build(q.tpl,q.L,q.ch,rand)}catch(e){}
     if(!w||w.text===q.text)continue;if(shape(w.text)===shape(q.text))return w;any=any||w}
   return any;
 }
 
 /* ---------- プレイ画面から呼ばれるもの ---------- */
-const html=a=>a.h;
-const text=a=>a.t;
-const chunk=a=>a.key?{id:1}:null;   // ヒントで光らせる所（<<..>> で囲んだ所）
-const clashes=()=>[];               // 符号のぶつかりは使わない
-const hintFor=q=>T[q.tpl].h;        // ヒントの一言は型ごとに決めてある
+export const html=a=>a.h;
+export const text=a=>a.t;
+export const chunk=a=>a.key?{id:1}:null;   // ヒントで光らせる所（<<..>> で囲んだ所）
+export const clashes=()=>[];               // 符号のぶつかりは使わない
+export const hintFor=q=>T[q.tpl].h;        // ヒントの一言は型ごとに決めてある
+
+/* ---------- シードを固定できる乱数（テスト用。同じシードなら毎回同じ問題が出る） ---------- */
+export function mulberry32(seed){
+  let a=seed>>>0;
+  return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+}

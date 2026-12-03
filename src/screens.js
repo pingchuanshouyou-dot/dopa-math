@@ -1,15 +1,20 @@
 /* Dopa-Math プレイ以外の画面：マップ、連続記録、画面の切りかえ、ランク、名前メニュー、着せ替え、記録 */
+import { $, APP, BOSS_HP, HEARTS, LIMIT, NORMAL_N, TIERS, WEAK, WORLDS, makeQ, rnd, stageName, stageTopic } from "./app.js";
+import { drawOya, me, myProg, myRecs, myXp, pop, sid, startStage } from "./main.js";
+import { audio } from "./audio.js";
+import { Store } from "./storage.js";
 
 /* ---------- ワールドマップ ---------- */
-const PTS=[[22,86],[52,79],[80,66],[52,53],[20,40],[48,26],[76,13]];
-const DECO=["🌷🍓🐣🌼","🎀🍬🗝️🌀","🌶️🍉🔥✨","🧁🍭🎪🍩","🦄🌙🔮💜"];
-let mapW=0;
-const cleared=id=>(myProg[id]||0)>0;
+export const PTS=[[22,86],[52,79],[80,66],[52,53],[20,40],[48,26],[76,13]];
+export const DECO=["🌷🍓🐣🌼","🎀🍬🗝️🌀","🌶️🍉🔥✨","🧁🍭🎪🍩","🦄🌙🔮💜"];
+export let mapW=0;
+export const setMapW=w=>{mapW=w};
+export const cleared=id=>(myProg[id]||0)>0;
 // 通常ステージは★2以上で次が開く。ボスは倒せば次が開く
-function unlocked(w,s){if(w===0&&s===0)return true;const ps=s>0?s-1:6,p=s>0?sid(w,s-1):sid(w-1,6);return (myProg[p]||0)>=(ps===3||ps===6?1:2)}
+export function unlocked(w,s){if(w===0&&s===0)return true;const ps=s>0?s-1:6,p=s>0?sid(w,s-1):sid(w-1,6);return (myProg[p]||0)>=(ps===3||ps===6?1:2)}
 /* ---------- 🔥 連続記録：遊んだ日が今日（または昨日）までつながっている日数 ---------- */
-const dayKey=t=>new Date(t).toDateString();
-function streak(){
+export const dayKey=t=>new Date(t).toDateString();
+export function streak(){
   const days=new Set(myRecs.map(r=>dayKey(r.at)));
   const d=new Date();d.setHours(12,0,0,0);
   const today=days.has(dayKey(d));
@@ -17,17 +22,17 @@ function streak(){
   let n=0;while(days.has(dayKey(d))){n++;d.setDate(d.getDate()-1)}
   return {days:n,today};
 }
-function drawStreak(){
+export function drawStreak(){
   const {days,today}=streak(),e=$("#streak");
   e.textContent=!days?"🔥 今日から連続記録！":today?`🔥 ${days}日連続！`:`🔥 ${days}日連続 ⏳今日まだ`;
   e.classList.toggle("cold",!today);
 }
 $("#streak").onclick=()=>{const {days,today}=streak();pop(today?`${days}日連続えらすぎ✨`:"今日も1ステージで記録キープ！","#pop")};
-function goMap(){
+export function goMap(){
   drawRank();$("#umenu").hidden=true;$("#sheet").hidden=true;$("#skinSheet").hidden=true;
   screen("map");drawOya("M");drawMap();drawStreak();
 }
-function drawMap(){
+export function drawMap(){
   const W=WORLDS[mapW];
   $("#wNo").textContent=`WORLD ${mapW+1}`;$("#wName").textContent=`${W.emo} ${W.name}`;$("#wDesc").textContent=W.desc;
   $("#wPrev").disabled=mapW===0;$("#wNext").disabled=mapW===WORLDS.length-1;
@@ -44,7 +49,7 @@ function drawMap(){
 }
 $("#wPrev").onclick=()=>{if(mapW>0){mapW--;drawMap()}};
 $("#wNext").onclick=()=>{if(mapW<WORLDS.length-1){mapW++;drawMap()}};
-let pick=null;
+export let pick=null;
 $("#mapbox").onclick=e=>{
   const b=e.target.closest(".node");if(!b)return;
   const s=+b.dataset.s;if(!unlocked(mapW,s))return;
@@ -62,24 +67,23 @@ $("#shGo").onclick=()=>{$("#sheet").hidden=true;startStage(...pick)};
 $("#shX").onclick=()=>$("#sheet").hidden=true;
 $("#sheet").onclick=e=>{if(e.target.id==="sheet")$("#sheet").hidden=true};
 
-function screen(id){document.querySelectorAll(".ov").forEach(o=>o.hidden=o.id!==id)}
-function opening(){
+export function screen(id){document.querySelectorAll(".ov").forEach(o=>o.hidden=o.id!==id)}
+export function opening(){
   $("#opLoad").hidden=true;$("#opGuest").hidden=!!me;$("#opUser").hidden=!me;
-  if(me)$("#opWho").textContent=NICK?`${me.name} で遊ぶ`:`${me.name} としてログイン中`;
-  $("#opNote").textContent=NICK?"記録とニックネームは、この端末の中だけに保存されます":cloud.mode==="local"?"※ Firebaseが未設定なので、いまはこの端末の中だけに保存しています":"";
+  if(me)$("#opWho").textContent=`${me.name} で遊ぶ`;
+  $("#opNote").textContent="記録とニックネームは、この端末の中だけに保存されます";
 }
 
 /* ---------- ランク（1〜100） ----------
    XP = スコア × ワールドの重さ × 正解率。スコアには速さボーナス・フィーバー・クリアボーナスが入っている */
-const need=r=>Math.round(30*Math.pow(r-1,1.9));  // ランクrになるのに必要な合計XP。100で約18.6万
-const rankOf=x=>{let r=1;while(r<100&&x>=need(r+1))r++;return r};
-const COURSE_W={basic:1,mid:1.5,high:2};  // ワールド制より前の記録用
-function xpOf(r){
+export const need=r=>Math.round(30*Math.pow(r-1,1.9));  // ランクrになるのに必要な合計XP。100で約18.6万
+export const rankOf=x=>{let r=1;while(r<100&&x>=need(r+1))r++;return r};
+export const COURSE_W={basic:1,mid:1.5,high:2};  // ワールド制より前の記録用
+export function xpOf(r){
   const w=r.st?1+(+r.st.split("-")[0]-1)*.25:COURSE_W[r.c]||1,m=r.miss??(r.n-r.ok);
   return Math.round(r.score*w*(r.ok+m?r.ok/(r.ok+m):0));
 }
-let myXp=0;
-function drawRank(){
+export function drawRank(){
   const r=rankOf(myXp);
   $("#whoN").textContent="👤 "+me.name;$("#whoR").textContent="ランク"+r;
   $("#mRank").textContent=r;$("#mTitle").textContent=TIERS[Math.floor((r-1)/10)];
@@ -93,26 +97,26 @@ $("#umenu").onclick=e=>e.stopPropagation();
 document.addEventListener("click",()=>$("#umenu").hidden=true);
 $("#mRec").onclick=()=>{$("#umenu").hidden=true;showRecs()};
 /* ---------- 🎨 着せ替え：星の合計やランクで解放。選んだテーマはこの端末に人ごとに覚える ---------- */
-const SKINS={
+export const SKINS={
   base:{n:"ゆめかわピンク🎀",c:["#fff0f7","#ff2d8f","#ffb300"],need:null},
   cafe:{n:"韓国カフェ風ラテ☕",c:["#f7efe6","#c4865b","#e0ad62"],need:{stars:5}},
   sky:{n:"水色界隈・天使系🩵",c:["#eef8ff","#4fb3f0","#b49cff"],need:{stars:12}},
   neon:{n:"ネオンサイバー👾",c:["#0b0b1e","#ff2bd6","#00f0ff"],need:{stars:25}},
   oshi:{n:"推し色（メンカラ）💖",c:["#ff3b5c","#2f80ff","#ffd000"],need:{rank:10}}
 };
-const OSHI=["#ff3b5c","#ff8a00","#f5c400","#2ecc71","#00bcd4","#2f80ff","#8b5cf6","#ff5fa2"];
-const starSum=()=>Object.values(myProg).reduce((t,v)=>t+v,0);
-const skinOk=k=>{const n=SKINS[k].need;return !n||(n.stars?starSum()>=n.stars:rankOf(myXp)>=n.rank)};
-const skinsOpen=()=>Object.keys(SKINS).filter(skinOk);
-const skinKey=()=>APP.key+"-skin:"+(me?me.id:"");
-function loadSkin(){try{return JSON.parse(Store.get(skinKey()))||{}}catch(e){return {}}}
-function applySkin(){
+export const OSHI=["#ff3b5c","#ff8a00","#f5c400","#2ecc71","#00bcd4","#2f80ff","#8b5cf6","#ff5fa2"];
+export const starSum=()=>Object.values(myProg).reduce((t,v)=>t+v,0);
+export const skinOk=k=>{const n=SKINS[k].need;return !n||(n.stars?starSum()>=n.stars:rankOf(myXp)>=n.rank)};
+export const skinsOpen=()=>Object.keys(SKINS).filter(skinOk);
+export const skinKey=()=>APP.key+"-skin:"+(me?me.id:"");
+export function loadSkin(){try{return JSON.parse(Store.get(skinKey()))||{}}catch(e){return {}}}
+export function applySkin(){
   const {skin,oshi}=me?loadSkin():{},k=skin&&SKINS[skin]&&skinOk(skin)?skin:"base",r=document.documentElement;
   if(k==="base")r.removeAttribute("data-skin");else r.dataset.skin=k;
   if(oshi)r.style.setProperty("--oshi",oshi);
 }
-function saveSkin(v){Store.set(skinKey(),JSON.stringify({...loadSkin(),...v}));applySkin();drawSkins()}
-function drawSkins(){
+export function saveSkin(v){Store.set(skinKey(),JSON.stringify({...loadSkin(),...v}));applySkin();drawSkins()}
+export function drawSkins(){
   const cur=loadSkin().skin||"base";
   $("#skins").innerHTML=Object.entries(SKINS).map(([k,v])=>{const ok=skinOk(k),n=v.need;
     return `<button class="skin ${k===cur?"sel":""}" data-k="${k}" ${ok?"":"disabled"}><span class="sw">${v.c.map(c=>`<i style="background:${c}"></i>`).join("")}</span>${v.n}<small>${ok?(k===cur?"使用中":""):n.stars?`★${n.stars}で解放（いま★${starSum()}）`:`ランク${n.rank}で解放`}</small></button>`}).join("");
@@ -125,28 +129,18 @@ $("#oshis").onclick=e=>{const b=e.target.closest("button");if(b)saveSkin({oshi:b
 $("#skinX").onclick=()=>$("#skinSheet").hidden=true;
 $("#skinSheet").onclick=e=>{if(e.target.id==="skinSheet")$("#skinSheet").hidden=true};
 
-function saveRec(r){
-  myRecs.unshift(r);
-  const oops=e=>{console.error(e);$("#rW").textContent+="（記録の保存に失敗しました）"};
-  cloud.addRecord(r).catch(oops);
-  const g=xpOf(r),r0=rankOf(myXp);
-  myXp+=g;cloud.addXp(g).catch(oops);
-  const r1=rankOf(myXp);
-  $("#rR").textContent=r1>r0?`🎉 RANK UP！ ランク${r0} → ${r1}（+${g} XP）`:`+${g} XP　ランク${r1}`;
-  $("#rR").classList.toggle("up",r1>r0);
-}
 // オープニングで数字と記号をふわふわ流す
-(()=>{const ch="0123456789+−×÷=";let h="";for(let i=0;i<18;i++)h+=`<span class="fl" style="left:${rnd(0,92)}%;font-size:${rnd(28,70)}px;animation-duration:${rnd(9,20)}s;animation-delay:-${rnd(0,20)}s">${ch[rnd(0,ch.length-1)]}</span>`;$("#fls").innerHTML=h})();
-const z=x=>String(x).padStart(2,"0");
-function when(t){const d=new Date(t);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}（${"日月火水木金土"[d.getDay()]}） ${z(d.getHours())}:${z(d.getMinutes())}`}
-const dur=s=>s<60?s.toFixed(1)+"秒":`${Math.floor(s/60)}分${z(Math.floor(s%60))}秒`;
-const OLD={basic:"初級",mid:"中級",high:"上級"};
-function recTag(r){
+export function drawFloats(){const ch="0123456789+−×÷=";let h="";for(let i=0;i<18;i++)h+=`<span class="fl" style="left:${rnd(0,92)}%;font-size:${rnd(28,70)}px;animation-duration:${rnd(9,20)}s;animation-delay:-${rnd(0,20)}s">${ch[rnd(0,ch.length-1)]}</span>`;$("#fls").innerHTML=h}
+export const z=x=>String(x).padStart(2,"0");
+export function when(t){const d=new Date(t);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}（${"日月火水木金土"[d.getDay()]}） ${z(d.getHours())}:${z(d.getMinutes())}`}
+export const dur=s=>s<60?s.toFixed(1)+"秒":`${Math.floor(s/60)}分${z(Math.floor(s%60))}秒`;
+export const OLD={basic:"初級",mid:"中級",high:"上級"};
+export function recTag(r){
   if(!r.st)return `<span class="tag ${r.c}">${OLD[r.c]||""}</span>`;
   const [w,s]=r.st.split("-").map(Number);
   return `<span class="tag w${w}">${r.st} ${stageName(w-1,s-1)}${r.clear?" ✓":""}</span>`;
 }
-function showRecs(){
+export function showRecs(){
   const l=myRecs;
   $("#recs").innerHTML=l.length?l.map(r=>`<div class="rec"><div class="hd"><span>${when(r.at)}</span>${recTag(r)}</div><div class="row"><div><b>${r.n}</b><span>問題数</span></div><div><b>${dur(r.sec)}</b><span>計算時間</span></div><div><b>${r.combo}</b><span>最大コンボ</span></div><div><b>${r.score}</b><span>スコア</span></div></div></div>`).join(""):`<p>まだ記録がありません。<br>ステージを遊ぶと、ここに残ります。</p>`;
   screen("rec");$("#rec").scrollTop=0;

@@ -8,7 +8,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; font-src 'self'; media-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; font-src 'self'; media-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>プライバシーについて｜ドパマス</title>
@@ -23,7 +23,7 @@
   <section>
     <h2>1. 個人情報を取得しません</h2>
     <p>このアプリは、氏名・住所・電話番号・メールアドレス・生年月日・学校名・写真・位置情報など、個人を特定できる情報を取得しません。アカウントの登録もありません。</p>
-    <p>広告、利用状況の計測（アクセス解析）、外部のサービスへのデータの送信は行いません。アプリは、外部のサーバーと通信しないように作られています（Content-Security-Policy で通信を止めています）。</p>
+    <p>広告、利用状況の計測（アクセス解析）、外部のサービスへのデータの送信は行いません。アプリは、外部のサーバーと通信しないように作られています（Content-Security-Policy で通信を止めています）。アプリの新しいバージョンがあるかどうかは、ブラウザが、このアプリを置いている場所に確かめに行きます（ほかの場所へは行きません）。</p>
     <p>保護者メニューに入るときにたずねる「生まれた年」は、その場で確かめるためだけに使い、保存しません。</p>
   </section>
 
@@ -34,7 +34,8 @@
       <tr><th>ニックネーム</th><td>お子さまが決めた呼び名（10文字まで）。本名でなくてかまいません</td></tr>
       <tr><th>スコア・成績</th><td>ステージごとの星、スコア、解いた問題数、正解数、計算にかかった時間、遊んだ時間、ランク（XP）</td></tr>
       <tr><th>学習記録</th><td>日ごとの記録（日付・コース・問題数・正解数・スキルごとの出題数と正解数）と、スキルごとの最近の正解・不正解。180日より前の日ごとの記録は自動で消えます</td></tr>
-      <tr><th>設定</th><td>着せ替え、保護者メニューの設定（1日の目安時間・ひと休みの間かく・演出をおさえる）、続けて遊んでいる時間、「音が出ないときは」のお知らせを出したかどうか</td></tr>
+      <tr><th>設定</th><td>着せ替え、保護者メニューの設定（1日の目安時間・ひと休みの間かく・演出をおさえる）、続けて遊んでいる時間、「音が出ないときは」と「ホーム画面に追加」のお知らせを出したかどうか</td></tr>
+      <tr><th>アプリのファイル</th><td>ネットにつながなくても遊べるように、このアプリの画面や絵のファイル（HTML・プログラム・アイコンなど）を、ブラウザの保存領域に入れておきます。だれが使ったかなどの情報は入りません</td></tr>
     </table>
   </section>
 

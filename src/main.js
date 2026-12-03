@@ -5,6 +5,7 @@ import { SKINS, applySkin, drawFloats, dur, goMap, opening, rankOf, screen, setM
 import { applyCalm, breakDue, calm, careNote, mayStart, playEnd, playStart, showBreak } from "./parent.js";
 import { audio, bgmStart, bgmStop, setMuted, sfxCrit, sfxHint, sfxNg, sfxOk, sfxWin, tone } from "./audio.js";
 import { haptic, shareOut } from "./device.js";
+import { initPwa } from "./pwa.js";
 import { Store, cloud, startStorage } from "./storage.js";
 import { addDay, addResult, dayOf, loadDays, loadStats, report, saveDays, saveStats } from "./learner.js";
 export let runId=0,sw=0,ss=0,kind,stg,qn,pts,seen,q,typed="",t0=0,tSum=0,score,combo,maxCombo,done,okN,misses,fever,busy,running=false,
@@ -461,4 +462,5 @@ export async function boot(config,problems){
   setApp(config,problems);
   applyCalm();drawFloats();
   await setUser(await startStorage());
+  initPwa({busy:()=>running});  // ホーム画面に追加・オフライン・更新のお知らせ（src/pwa.js）
 }

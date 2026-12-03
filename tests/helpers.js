@@ -6,14 +6,15 @@ const path = require("path");
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(__dirname, "..", "dist-test");
-const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".png": "image/png" };
+const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 
 // GitHub Pages と同じように http で配信する
-function serve() {
+// root: 配信するフォルダ（ふだんは dist-test。更新のテストでは途中で中身を入れかえる）
+function serve(root = ROOT) {
   const server = http.createServer((req, res) => {
     const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
-    const file = path.join(ROOT, p.endsWith("/") ? p + "index.html" : p);
-    if (!file.startsWith(ROOT) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+    const file = path.join(root, p.endsWith("/") ? p + "index.html" : p);
+    if (!file.startsWith(root) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
     fs.createReadStream(file).pipe(res);
   });
@@ -23,9 +24,11 @@ function serve() {
 // mode: "local"（端末に保存。いまはこれだけ）
 async function open(mode = "local", opts = {}) {
   if (!fs.existsSync(path.join(ROOT, "index.html"))) throw new Error("dist-test がありません。npm run test:e2e で動かしてください");
-  const { server, url } = await serve();
+  const { server, url } = await serve(opts.root);
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, ...opts.context });
+  // Service Worker（オフライン用）は、ふだんのテストでは止めておく（テストどうしでキャッシュが残らないように）。
+  // pwa.test.js のように確かめたいときは context: { serviceWorkers: "allow" } を渡す
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, serviceWorkers: "block", ...opts.context });
   if (opts.init) await ctx.addInitScript(opts.init);
   const page = await ctx.newPage();
   const errors = [];

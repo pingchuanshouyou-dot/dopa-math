@@ -1,0 +1,87 @@
+# main に取り込まれたら、テストとビルドをしてから本番に公開する。
+# 公開先はリポジトリの Variables の DEPLOY_TARGET で決める（README の「公開（デプロイ）」）
+#   cloudflare（ふだん）：Cloudflare Pages。Secrets に CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID、
+#                         Variables に CF_PAGES_PROJECT（Cloudflare Pages のプロジェクト名。なければ dopa-math）
+#   github-pages        ：GitHub Pages（Settings → Pages の Source を「GitHub Actions」にしておく）
+#   none                ：テストとビルドだけして、公開はしない
+# 公開ページの URL・ベースパスは Variables の DM_SITE_URL・DM_BASE（なければ vite.config.mjs の値）
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:  # Actions の画面から手で動かすこともできる
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false  # 公開の途中で止めない
+
+jobs:
+  ci:
+    name: テストとビルド
+    uses: ./.github/workflows/ci.yml
+
+  cloudflare:
+    name: Cloudflare Pages に公開
+    needs: ci
+    if: vars.DEPLOY_TARGET == '' || vars.DEPLOY_TARGET == 'cloudflare'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      deployments: write
+    environment:
+      name: production
+      url: ${{ vars.DM_SITE_URL || 'https://dopa-math.pages.dev/' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          DM_SITE_URL: ${{ vars.DM_SITE_URL }}
+          DM_BASE: ${{ vars.DM_BASE }}
+      - name: 公開する
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ vars.CF_PAGES_PROJECT || 'dopa-math' }} --branch=main --commit-dirty=true
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+
+  github-pages:
+    name: GitHub Pages に公開
+    needs: ci
+    if: vars.DEPLOY_TARGET == 'github-pages'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          DM_SITE_URL: ${{ vars.DM_SITE_URL }}
+          DM_BASE: ${{ vars.DM_BASE }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

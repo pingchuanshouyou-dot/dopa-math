@@ -7,7 +7,7 @@ GitHub Flow をベースに、公開用の `main` と開発用の `develop` を�
 
 | ブランチ | 役割 | ルール |
 |---|---|---|
-| `main` | 公開中のアプリ（GitHub Pagesがこのブランチを配信） | 直接commitしない。`develop` からのプルリクエスト（PR）だけで更新する |
+| `main` | 公開中のアプリ（取り込むと GitHub Actions が Cloudflare Pages に公開する） | 直接commitしない。`develop` からのプルリクエスト（PR）だけで更新する |
 | `develop` | 次に公開する版に向けて機能を集める | 直接commitしない。作業ブランチからのPRで取り込む |
 | `feature/<内容>` | 機能1つ分の作業 | `develop` から作り、取り込んだら消す |
 | `fix/<内容>` | バグ1つ分の修正 | `develop` から作り、取り込んだら消す |
@@ -33,6 +33,7 @@ hotfix/login-error
 2. 作業してcommitする（commitは細かくてOK）
 3. 作業ブランチをpushして、`develop` に向けてPRを出す
 4. PRの説明に「変更内容・理由・テスト結果・スクリーンショット」を書く（テンプレートが自動で入ります）
+   - PRを出すと GitHub Actions が `npm test` と `npm run build` を動かします（`.github/workflows/ci.yml`）。✗ が付いたら直してから取り込みます
 5. **Squash and merge** で `develop` に取り込む
    - `develop` の履歴が「1機能 = 1commit」の一覧になり、あとから見返しやすくなります
    - 途中のcommitや細かい経緯は、PRのページに残ります
@@ -41,11 +42,11 @@ hotfix/login-error
 ## 公開する流れ
 
 1. `develop` で `npm test` と `npm run test:e2e` がすべて通ることを確かめる
-2. Claudeのプレビューページで、作業中の版を本物のスマホで確かめる（README の「スマホで確認する」）
+2. Claudeのプレビューページで、作業中の版を本物のスマホで確かめる（README の「スマホで確認する」）。はじめて公開するときや大きく変えたときは [docs/release-checklist.md](docs/release-checklist.md) を全部確かめる
 3. `develop` から `main` に向けてPRを出す（タイトル例: `release: v1.3.0`）
 4. **Create a merge commit**（普通のマージ）で `main` に取り込む
 5. `main` にバージョンのタグを付け、GitHubの「Releases」にその回の変更一覧を書く
-6. GitHub Pagesが自動で新しい版を公開する（反映まで1〜2分）。公開ページをスマホで開いて最終確認する
+6. GitHub Actions がテストとビルドをして、Cloudflare Pages に自動で公開する（`.github/workflows/deploy.yml`。反映まで2〜3分）。公開ページを [docs/release-checklist.md](docs/release-checklist.md) で確かめる
 
 ### 積み重ねたPR（スタック）の取り込み方
 

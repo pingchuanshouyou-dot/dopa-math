@@ -5,9 +5,18 @@ import { fever, kind, running } from "./main.js";
 let ac,muted=false,bi=0,bgT;
 export const setMuted=v=>{muted=v};
 export function audio(){
-  if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
-  if(ac&&ac.state==="suspended")ac.resume();
+  if(!ac){
+    try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+    // 古い iPhone は、指で触ったときに一度音を出さないと鳴り始めないので、無音を一瞬だけ鳴らす
+    try{const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,22050);s.connect(ac.destination);s.start(0)}catch(e){}
+  }
+  if(ac&&ac.state!=="running"&&ac.state!=="closed")ac.resume().catch(()=>{});
 }
+/* iPhone の Safari は、指で触った瞬間にしか音を出し始められない。
+   最初のタッチ（どこを触っても）で音の準備をして、鳴らせるようになったら見張るのをやめる */
+const UNLOCK=["touchend","pointerdown","keydown"];
+function unlock(){audio();if(ac?.state==="running")UNLOCK.forEach(t=>removeEventListener(t,unlock,true))}
+if(typeof window!=="undefined")UNLOCK.forEach(t=>addEventListener(t,unlock,{capture:true,passive:true}));
 export function tone(f,d,type,v,when){
   if(!ac||muted||ac.state!=="running")return;  // 止まっている間に作った音は、再開したときにまとめて鳴ってしまう
   const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+(when||0);

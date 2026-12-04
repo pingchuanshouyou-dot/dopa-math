@@ -3,6 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- ホーム画面に追加したとき（PWA）：アプリのように全画面で開き、上の時計の部分まで背景の色にする -->
+<link rel="manifest" href="/plus/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ドパマス＋">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#fff0f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b0a33" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="/plus/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/plus/icon-192.png">
 <title>Dopa-Math＋</title>
 <!-- 画面の見た目はドパマスと共有。積分記号や穴□の見た目だけ css/plus.css で足す -->
 <link rel="stylesheet" href="../src/style.css">
@@ -32,6 +43,7 @@
     </div>
     <div id="pop"></div>
     <div id="spd"></div>
+    <button class="sndtip" id="sndTip" type="button" hidden>🔇 音が出ないときは、マナーモード（消音スイッチ）と音量を確かめてね</button>
   </main>
   <footer>
     <div class="pad" id="pad">

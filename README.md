@@ -35,6 +35,7 @@
 | 保護者メニュー | 名前メニューから。開く前に保護者ゲート（生まれた年を西暦で入力、20歳以上なら通す）。今日の学習時間、1日の目安時間（標準30分、こえたら遊べないようにもできる）、「ひと休みしよう」の画面の間かく（標準10分）、演出をおさえる |
 | 🍵 ひと休み | 続けて10分遊ぶと、ステージの途中でも「ひと休みしよう」の画面が出る。ボタンを押すまで閉じず、その間は時間が止まる。「続ける」で同じ問題の続きから。その日はまた10分ごとに出る（5分以上あいたら休憩したとみなす） |
 | 🌙 演出をおさえる | 名前メニュー（だれでも）と保護者メニューで切りかえ。背景の動き・画面のゆれ・紙吹雪などの粒子を止める。端末の「視差効果を減らす」がオンなら最初からオン。フィーバーの背景は、オフのときも6秒かけてゆっくり色が変わるだけ（点滅しない） |
+| 📲 ホーム画面に追加 | アプリのように全画面で開ける。一度開けば、ネットにつながなくても遊べる。iPhone の Safari では、はじめて開いたときに1回だけ「共有 → ホーム画面に追加」のやり方を絵で見せる。Android では「ホーム画面に追加」ボタンが出る。新しい版が出たら画面の下に「新しいバージョンがあります。［更新］」（ステージの途中では出さない） |
 | 👪 保護者の方へ | トップ画面の下のリンク。`parents.html`（目的・保存するもの・演出の意図・時間の相談先）、`privacy.html`、`terms.html` |
 | 学習レポートを送る | 「本日のトレーニング（◯問・正解率◯%）を完了しました」という学習レポートを、スマホの共有機能（LINEなど）で保護者に送れる |
 
@@ -89,13 +90,16 @@ src/
   screens.js        マップ・連続記録・ランク・名前メニュー・着せ替え・記録
   parent.js         保護者メニュー（保護者ゲート・目安時間・ひと休みの画面・演出をおさえる）
   storage.js        保存（この端末の中だけ。ブラウザは localStorage、アプリは Preferences）
+  pwa.js            ホーム画面に追加（Service Worker の登録・更新のお知らせ・iPhone の案内・Android のボタン）
+  sw.js             Service Worker のひな形。ビルドのときにファイルの一覧と版の番号を入れて dist/sw.js になる
   device.js         端末の機能の窓口（振動・共有・音の扱い）。アプリの中ではネイティブ、ブラウザではブラウザの機能を使う
   app.js            アプリごとに変わるもの（設定と問題づくり）を、ほかのファイルに配る
   config.js         ゲームバランスの数字・名前・称号
   plus/             ドパマス＋だけのもの（上の「ドパマス＋」を参照）
 tests/              テスト（下の「テスト」を参照）
+scripts/icons.mjs   アイコンを作る（node scripts/icons.mjs）。色と簡単な図形だけで描く
 public/             そのまま配信するもの：アイコン・manifest、保護者向けページ（parents.html・privacy.html・terms.html・legal.css）
-vite.config.mjs     Vite の設定（2ページのビルド、Content-Security-Policy、テストの設定）
+vite.config.mjs     Vite の設定（2ページのビルド、Content-Security-Policy、Service Worker、テストの設定）
 ```
 
 - JSは `import`/`export` を使うモジュールです。ビルドしなくても、http で配信すればそのまま動きます（`index.html` のダブルクリック＝`file://` では動きません。下の「ローカルで見る」を使ってください）。
@@ -132,12 +136,17 @@ vite.config.mjs     Vite の設定（2ページのビルド、Content-Security-P
 | アドレスバーの出入りで高さが変わる | `100vh` ではなく `100dvh`（今見えている高さ）を使う。ノッチ・ホームバーの分は `env(safe-area-inset-*)` で余白を取る |
 | スワイプやダブルタップで画面が動く | カードとテンキーの上は `touch-action:none`、ほかは `manipulation`（ダブルタップで拡大しない）。長押しで文字を選ばない。2本指の拡大はステージ中だけ止める（ほかの画面では見えにくい人のために拡大できる） |
 | 長い式がはみ出す | 式の文字は、カードの幅とヒントの行に収まるまで自動で小さくする（いちばん小さくて14px）。ドパマスは必ず1行、ドパマス＋は2行まで |
-| ホーム画面に追加 | `public/manifest.webmanifest`・アイコン（`public/icon-*.png`）。ドパマス＋は `public/plus/` に別のアプリとして用意 |
+| ホーム画面に追加 | `public/manifest.webmanifest`（名前・日本語・standalone・テーマ色・背景色・アイコン 192／512／maskable）。ドパマス＋は `public/plus/` に別のアプリとして用意。iPhone 向けに `apple-touch-icon`（180px）・`apple-mobile-web-app-capable`・ステータスバーの色（`black-translucent`：背景の色が時計の所まで続く） |
+| やり方がわからない | iPhone・iPad の Safari では、はじめて開いたときに1回だけ、下からせり上がる案内で「① 共有ボタン → ②「ホーム画面に追加」→ ③「追加」」を絵で見せる（Chrome など Safari 以外・ホーム画面から開いたときは出さない）。Android などでは `beforeinstallprompt` が来たら、オープニングに「📲 ホーム画面に追加」ボタンを出す |
+| オフライン | Service Worker（`src/sw.js` → `dist/sw.js`）が、アプリ本体（HTML・JS・CSS・アイコン・manifest・保護者向けページ）を全部端末に入れておく。ドパマスとドパマス＋で1つ |
+| 更新 | ファイルが1つでも変わると、`dist/sw.js` の版の番号が変わる。起動のとき（ホーム画面のアプリにもどってきたときも）に新しい版を見つけたら裏で入れておき、画面の下に「新しいバージョンがあります。［更新］」を出す。押すとすぐ、押さなくても次に起動したときに入れ替わる。ステージの途中では出さない |
+
+アイコンは `node scripts/icons.mjs` で作ります（ドパマス：白い＋と黄色い−、ドパマス＋：∫ の形と黄色い＋。文字やキャラクターは使わない）。maskable は絵を真ん中の円の中に収めています。
 
 - Safari の画面のはしから指でなぞる「戻る」は、Webページからは止められません（ホーム画面から開いたときは起きません）
 - ホーム画面から開いたときの記録は、Safari で開いたときとは別に保存されます（iOS の決まり）
-- ネットにつながないと開けません（オフライン対応＝Service Worker はまだ入れていません）
-- `manifest` とアイコンは `npm run build` した `dist/` に入ります。公開するときは `dist/` を配信してください
+- Service Worker は `npm run build` したものだけで動きます（`npm run dev` では登録しない）。`https://` か `localhost` でないと動きません（GitHub Pages は https）
+- `manifest`・アイコン・`sw.js` は `npm run build` した `dist/` に入ります。公開するときは `dist/` を配信してください
 
 ## iPhone アプリにするとき（Capacitor）
 
@@ -161,6 +170,7 @@ vite.config.mjs     Vite の設定（2ページのビルド、Content-Security-P
 
 - **外と通信しない**：外のフォント・CDN・計測・広告は使いません。ビルドした HTML に Content-Security-Policy を `<meta>` で入れています（GitHub Pages はヘッダーを付けられないため）。
   `default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'`（ほかに `object-src 'none'`・`frame-src 'none'`・`form-action 'none'` など）。中身は `vite.config.mjs` の `CSP`
+  - オフライン用の Service Worker のために `worker-src 'self'`。Service Worker は同じ場所のファイルだけをあつかい、外へのリクエストにはさわりません
   - `npm run dev` では入れません（Vite の自動更新が通信を使うため）。公開するのは `npm run build` した `dist/` です
   - HTML に `style="…"` や `<script>` の直書きは使えません。JS で作る要素の位置や色は `data-css="…"` に書いて `css()`（`src/app.js`）で入れます
   - 外へ移るのは、学習レポートを LINE で送るときのリンク（a 要素）だけ。ページの中からの通信ではありません
@@ -220,7 +230,7 @@ npm install
 | `tests/plus-problems.test.js` | ドパマス＋の問題づくり。穴に答えを入れた式を数値で微分して元の関数にもどるか（定積分は数値積分の値と合うか）、弱体化 |
 | `tests/stages.test.js` | 全ステージをゲームと同じ順で出題して重複がないか、後半ほど大きい数か、ヒントの場所 |
 | `tests/steps.test.js` | 途中式。全スキル × 全レベルで作った問題（弱体化も）の、途中式の最後の値が答えと一致するか。ドパマスはどの段の計算も別の計算機で正しく、かっこの中 → 2乗 → 掛け算・割り算 → 足し算・引き算 の順か。ドパマス＋は最後が「□ = 答え」か |
-| `tests/no-external.test.js` | 外と通信しないこと：ソースとビルド結果に外の URL・通信の関数・計測や広告・外のフォントがない、CSP が全ページに入っていて直書きの script・style がない、保護者向けページがたたき台と書いてある |
+| `tests/no-external.test.js` | 外と通信しないこと：ソースとビルド結果に外の URL・通信の関数（Service Worker の同じ場所のファイルの取得だけは例外）・計測や広告・外のフォントがない、Service Worker が外へのリクエストにさわらない、CSP が全ページに入っていて直書きの script・style がない、保護者向けページがたたき台と書いてある |
 | `tests/learner.test.js` | スキルごとの正答率と難しさの決め方、日別の記録と今日の学習レポート |
 | `tests/e2e/ios.test.js` | iPhone の Safari・ホーム画面に追加：音の準備とお知らせ、振動の代わりの動き、タッチ、dvh・safe-area、manifest |
 | `tests/e2e/sizes.test.js` | 320×568〜PC の10サイズで、いちばん長い式・テンキー・マップがはみ出さず、文字の大きさが自動で決まる |
@@ -231,6 +241,7 @@ npm install
 | `tests/e2e/screens.test.js` | 結果・記録・着せ替え・連続記録・ランク・学習レポートの文面・ステージ説明 |
 | `tests/e2e/plus.test.js` | ドパマス＋を遊んでクリア・ヒント・弱体化・ボス |
 | `tests/e2e/safety.test.js` | ひととおり遊んだときのネットワークのログで、外へのリクエストが0件。CSP が通信・外の画像・style 属性・直書きのスクリプトを止める。「保護者の方へ」のページ |
+| `tests/e2e/pwa.test.js` | ホーム画面に追加：manifest とアイコンの大きさ、オフラインで遊べる、更新のお知らせ（押す・押さずに次の起動）、ステージの途中では出さない、iPhone の Safari の案内（1回だけ・Safari 以外は出さない）、Android のボタン |
 | `tests/e2e/parent.test.js` | 保護者ゲート・目安時間・ひと休みの画面・演出をおさえる・フィーバーの背景が点滅しない |
 | `tests/e2e/` のほか | 読み上げ・アプリの中（ニセの Capacitor） |
 

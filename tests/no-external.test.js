@@ -22,7 +22,10 @@ const ALLOW = [/^https:\/\/line\.me\/R\/msg\/text\/\?$/];
 const URLS = /\b(?:https?:)?\/\/(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?[^\s"'`)<>]*/gi;
 // ブラウザの中で使えるリンクの書き方（名前空間）で、通信しないもの
 const NS = /^https?:\/\/www\.w3\.org\//;
-const NET = /\b(fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|RTCPeerConnection|importScripts|navigator\.serviceWorker)/;
+const NET = /\b(fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|RTCPeerConnection|importScripts|navigator\.serviceWorker|serviceWorker\.register)/;
+// 例外：オフラインで遊ぶための Service Worker。sw.js（src/sw.js とビルドした dist/sw.js）は、同じ場所のファイルを取りに行くための fetch だけ、
+// src/pwa.js は Service Worker の登録だけ使ってよい（中身は下のテストで確かめる）
+const NET_OK = { "sw.js": /^fetch\s*\($/, "pwa.js": /^(navigator\.serviceWorker|serviceWorker\.register)$/ };
 const TRACK = /(google-analytics|googletagmanager|gtag\(|adsbygoogle|doubleclick|facebook\.net|fonts\.googleapis|fonts\.gstatic|cdnjs|jsdelivr|unpkg|cloudflareinsights|hotjar|clarity\.ms|sentry)/i;
 
 const SOURCES = () => [
@@ -38,7 +41,8 @@ function scan(files) {
   for (const f of files) {
     const s = strip(fs.readFileSync(f, "utf8"), f);
     for (const m of s.match(URLS) || []) if (!NS.test(m) && !ALLOW.some(a => a.test(m))) bad.push(`${rel(f)}: ${m}`);
-    const n = s.match(NET); if (n) bad.push(`${rel(f)}: 通信の関数 ${n[1]}`);
+    const ok = NET_OK[path.basename(f)];
+    for (const n of s.match(new RegExp(NET, "g")) || []) if (!ok?.test(n)) bad.push(`${rel(f)}: 通信の関数 ${n}`);
     const k = s.match(TRACK); if (k) bad.push(`${rel(f)}: 計測・広告・外のフォントなど ${k[1]}`);
     if (/@import|url\(\s*["']?(https?:)?\/\//i.test(s)) bad.push(`${rel(f)}: CSS で外のファイルを読む`);
   }
@@ -88,6 +92,18 @@ describe("外と通信しない", () => {
     const pages = ["index.html", "plus/index.html", "parents.html", "privacy.html", "terms.html"].map(f => path.join(OUT, f));
     expect(pages.filter(f => !fs.existsSync(f)).map(rel)).toEqual([]);
     expect(pages.flatMap(inlineHtml)).toEqual([]);
+  });
+  test("Service Worker は、同じ場所（このアプリ）のファイルだけをあつかい、外へのリクエストにはさわらない", () => {
+    const sw = fs.readFileSync(path.join(OUT, "sw.js"), "utf8");
+    // 外（ほかのドメイン）へのリクエストや GET 以外は、何もしないで返す
+    expect(sw).toMatch(/if \(r\.method !== "GET" \|\| u\.origin !== self\.location\.origin\) return;/);
+    expect(sw.match(/fetch\s*\(/g)).toHaveLength(1);
+    // 入れておくファイルは、どれも同じ場所の相対パス
+    const files = JSON.parse(sw.match(/const FILES = (\[.*\]);/)[1]);
+    expect(files.every(f => !/^([a-z]+:)?\/\//i.test(f) && !f.startsWith("/"))).toBe(true);
+    for (const f of ["./", "plus/", "index.html", "plus/index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png"]) expect(files).toContain(f);
+    expect(files.some(f => /^assets\/.+\.js$/.test(f)) && files.some(f => /^assets\/.+\.css$/.test(f))).toBe(true);
+    expect(sw).toMatch(/const VERSION = "[0-9a-f]{12}";/);
   });
   test("src の JS で、innerHTML に style 属性を書いていない（CSP で止められるので data-css を使う）", () => {
     const bad = walk(path.join(ROOT, "src")).filter(f => f.endsWith(".js")).filter(f => /\sstyle="/.test(strip(fs.readFileSync(f, "utf8"), f))).map(rel);

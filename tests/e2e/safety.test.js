@@ -4,7 +4,7 @@ const { open } = require("../helpers");
 
 // CSP に止められたものを記録する（ページを移るたびに入る）
 const WATCH = `document.addEventListener("securitypolicyviolation", e => (window.__csp = window.__csp || []).push(e.violatedDirective + " " + e.blockedURI));`;
-const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; font-src 'self'; media-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'self'; form-action 'none'";
+const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; font-src 'self'; media-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'";
 
 // ブラウザ全体（ポップアップも）のリクエストを記録する。
 //   log：ブラウザが出そうとしたリクエスト全部（CSP で止められたものも入る。止められたものは failure が "csp"）

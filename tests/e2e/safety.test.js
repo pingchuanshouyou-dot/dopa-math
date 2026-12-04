@@ -38,11 +38,12 @@ exports.tests = [
       assert.ok(await p.page.isVisible("#day"));
       // 学習レポートを送る：共有機能がないときは LINE へのリンク（a 要素）で移るだけ。ページの中から通信はしない
       await p.page.evaluate(() => { Object.defineProperty(navigator, "share", { value: undefined, configurable: true }); window.__go = []; HTMLAnchorElement.prototype.click = function () { window.__go.push({ href: this.href, target: this.target, rel: this.rel }); }; });
-      await p.page.click("#share"); await p.page.waitForTimeout(100);
+      await p.page.click("#share"); await p.page.click("#shrGo"); await p.page.waitForTimeout(100);
       const go = await p.page.evaluate(() => window.__go);
       assert.strictEqual(go.length, 1);
       assert.match(go[0].href, /^https:\/\/line\.me\/R\/msg\/text\/\?/);
       assert.strictEqual(go[0].target, "_blank"); assert.match(go[0].rel, /noopener/);
+      await p.page.click("#shrX");
       await p.ev(() => startStage(0, 3)); await p.page.waitForTimeout(600);
       while (await p.ev(() => running && hp > 0)) await p.solve(170);
       await p.page.waitForTimeout(1200);

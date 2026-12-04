@@ -37,7 +37,7 @@
 | 🌙 演出をおさえる | 名前メニュー（だれでも）と保護者メニューで切りかえ。背景の動き・画面のゆれ・紙吹雪などの粒子を止める。端末の「視差効果を減らす」がオンなら最初からオン。フィーバーの背景は、オフのときも6秒かけてゆっくり色が変わるだけ（点滅しない） |
 | 📲 ホーム画面に追加 | アプリのように全画面で開ける。一度開けば、ネットにつながなくても遊べる。iPhone の Safari では、はじめて開いたときに1回だけ「共有 → ホーム画面に追加」のやり方を絵で見せる。Android では「ホーム画面に追加」ボタンが出る。新しい版が出たら画面の下に「新しいバージョンがあります。［更新］」（ステージの途中では出さない） |
 | 👪 保護者の方へ | トップ画面の下のリンク。`parents.html`（目的・保存するもの・演出の意図・時間の相談先）、`privacy.html`、`terms.html` |
-| 学習レポートを送る | 「本日のトレーニング（◯問・正解率◯%）を完了しました」という学習レポートを、スマホの共有機能（LINEなど）で保護者に送れる |
+| 📝 今日の学習レポートを送る | トップ（オープニング）と結果画面の「📝 今日の学習レポート」から、保護者に見せる短い文を送る。文面は「今日はドパマスで◯問、正解率◯％。最大◯コンボ！」とアプリのページのリンクだけ（名前や端末の情報は入らない）。送り方は端末の共有機能（Web Share API）→ 使えなければ LINE で送るページ。📋 コピーのボタンもある |
 
 ## ワールド構成
 
@@ -90,6 +90,7 @@ src/
   screens.js        マップ・連続記録・ランク・名前メニュー・着せ替え・記録
   parent.js         保護者メニュー（保護者ゲート・目安時間・ひと休みの画面・演出をおさえる）
   storage.js        保存（この端末の中だけ。ブラウザは localStorage、アプリは Preferences）
+  share.js          今日の学習レポートの文面（数だけから作る）と、送る・コピーのシート
   pwa.js            ホーム画面に追加（Service Worker の登録・更新のお知らせ・iPhone の案内・Android のボタン）
   sw.js             Service Worker のひな形。ビルドのときにファイルの一覧と版の番号を入れて dist/sw.js になる
   device.js         端末の機能の窓口（振動・共有・音の扱い）。アプリの中ではネイティブ、ブラウザではブラウザの機能を使う
@@ -98,6 +99,7 @@ src/
   plus/             ドパマス＋だけのもの（上の「ドパマス＋」を参照）
 tests/              テスト（下の「テスト」を参照）
 scripts/icons.mjs   アイコンを作る（node scripts/icons.mjs）。色と簡単な図形だけで描く
+scripts/ogp.mjs     リンクのプレビュー画像（public/ogp.png・public/plus/ogp.png、1200×630）を作る（node scripts/ogp.mjs）。図形と文字だけ
 public/             そのまま配信するもの：アイコン・manifest、保護者向けページ（parents.html・privacy.html・terms.html・legal.css）
 vite.config.mjs     Vite の設定（2ページのビルド、Content-Security-Policy、Service Worker、テストの設定）
 ```
@@ -156,7 +158,7 @@ vite.config.mjs     Vite の設定（2ページのビルド、Content-Security-P
 | 機能 | アプリの中 | ブラウザ |
 |---|---|---|
 | 振動 | `@capacitor/haptics`（キーを押す・正解・まちがい・クリティカルで強さを変える） | `navigator.vibrate`（iPhone のブラウザは振動できない） |
-| 学習レポートを送る | `@capacitor/share`（iOS の共有シート） | 共有機能 → なければ LINE |
+| 学習レポートを送る | `@capacitor/share`（iOS の共有シート） | Web Share API → なければ LINE。コピーもできる |
 | 記録の保存 | `@capacitor/preferences`（iOS が勝手に消さない保存場所） | localStorage |
 | 音 | 消音スイッチ（マナーモード）に従い、ほかのアプリの音楽を止めない | 同じ（`navigator.audioSession.type = "ambient"`） |
 
@@ -165,6 +167,13 @@ vite.config.mjs     Vite の設定（2ページのビルド、Content-Security-P
 - 上の3つのプラグインを入れる
 - `AVAudioSession` のカテゴリを `ambient` にする（消音スイッチに従い、ほかのアプリの音を止めない）
 - アプリが裏に回ったら音を止め、戻ったら再開する処理は `src/audio.js` に入っている
+
+## リンクのプレビュー（OGP・X のカード）
+
+`index.html`（ドパマス＋は `plus/index.html`）に、タイトル・説明・画像の `og:*` と `twitter:*` を入れています。画像は `public/ogp.png`（1200×630。`node scripts/ogp.mjs` で作る）。
+
+- 画像と URL は `https://` から始まる公開ページの URL で書く必要があるので、`vite.config.mjs` の `SITE`（今は `https://pingchuanshouyou-dot.github.io/dopa-math/`）がビルドのときに `%SITE%` に入ります。公開する場所を変えたら `SITE` を変えるか、`DM_SITE_URL=https://…/ npm run build` のように指定してください
+- 学習レポートに付けるリンクも同じ `SITE` です
 
 ## 子ども向けの安全
 
@@ -230,7 +239,9 @@ npm install
 | `tests/plus-problems.test.js` | ドパマス＋の問題づくり。穴に答えを入れた式を数値で微分して元の関数にもどるか（定積分は数値積分の値と合うか）、弱体化 |
 | `tests/stages.test.js` | 全ステージをゲームと同じ順で出題して重複がないか、後半ほど大きい数か、ヒントの場所 |
 | `tests/steps.test.js` | 途中式。全スキル × 全レベルで作った問題（弱体化も）の、途中式の最後の値が答えと一致するか。ドパマスはどの段の計算も別の計算機で正しく、かっこの中 → 2乗 → 掛け算・割り算 → 足し算・引き算 の順か。ドパマス＋は最後が「□ = 答え」か |
-| `tests/no-external.test.js` | 外と通信しないこと：ソースとビルド結果に外の URL・通信の関数（Service Worker の同じ場所のファイルの取得だけは例外）・計測や広告・外のフォントがない、Service Worker が外へのリクエストにさわらない、CSP が全ページに入っていて直書きの script・style がない、保護者向けページがたたき台と書いてある |
+| `tests/no-external.test.js` | 外と通信しないこと：ソースとビルド結果に外の URL・通信の関数（Service Worker の同じ場所のファイルの取得だけは例外）・計測や広告・外のフォントがない、Service Worker が外へのリクエストにさわらない、CSP が全ページに入っていて直書きの script・style がない、OGP と X のカードの中身と画像の大きさ、保護者向けページがたたき台と書いてある |
+| `tests/share.test.js` | 学習レポートの文面が「今日は◯◯で◯問、正解率◯％。最大◯コンボ！」の形だけで、記録に名前や端末の番号が入っていても文面には入らない（1万通り） |
+| `tests/wording.test.js` | コード・画面・説明文に、出してはいけない言葉（`tests/banned-words.cjs`）がない |
 | `tests/learner.test.js` | スキルごとの正答率と難しさの決め方、日別の記録と今日の学習レポート |
 | `tests/e2e/ios.test.js` | iPhone の Safari・ホーム画面に追加：音の準備とお知らせ、振動の代わりの動き、タッチ、dvh・safe-area、manifest |
 | `tests/e2e/sizes.test.js` | 320×568〜PC の10サイズで、いちばん長い式・テンキー・マップがはみ出さず、文字の大きさが自動で決まる |
@@ -242,6 +253,7 @@ npm install
 | `tests/e2e/plus.test.js` | ドパマス＋を遊んでクリア・ヒント・弱体化・ボス |
 | `tests/e2e/safety.test.js` | ひととおり遊んだときのネットワークのログで、外へのリクエストが0件。CSP が通信・外の画像・style 属性・直書きのスクリプトを止める。「保護者の方へ」のページ |
 | `tests/e2e/pwa.test.js` | ホーム画面に追加：manifest とアイコンの大きさ、オフラインで遊べる、更新のお知らせ（押す・押さずに次の起動）、ステージの途中では出さない、iPhone の Safari の案内（1回だけ・Safari 以外は出さない）、Android のボタン |
+| `tests/e2e/share.test.js` | 学習レポートを送る：結果画面とトップから、Web Share API → LINE、コピー。送る中身（題・文・リンク）に名前・保存してある中身・ブラウザの情報が入らない。名前を変えても中身は同じ |
 | `tests/e2e/parent.test.js` | 保護者ゲート・目安時間・ひと休みの画面・演出をおさえる・フィーバーの背景が点滅しない |
 | `tests/e2e/` のほか | 読み上げ・アプリの中（ニセの Capacitor） |
 

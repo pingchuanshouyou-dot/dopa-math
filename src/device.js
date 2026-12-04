@@ -24,15 +24,29 @@ export function haptic(kind){
 }
 
 /* ---------- 共有 ----------
-   アプリの中は iOS の共有シート、ブラウザは共有機能、それもなければ LINE を開く（外のサイトへ移るのはここだけ。押したときだけ） */
-export async function shareOut(text,title){
+   第一は端末の共有機能（アプリの中は iOS の共有シート、ブラウザは Web Share API）。使えなければ LINE で送るページを開く
+   （外のサイトへ移るのはここだけ。押したときだけ）。p: {title, text, url}。
+   返す値："shared"（共有した）・"cancel"（共有の画面でやめた）・"line"（LINE のページを開いた） */
+export const canShare=()=>!!plugin("Share")||typeof navigator.share==="function";
+export async function shareOut(p){
   const S=plugin("Share");
-  if(S){try{await S.share({text,dialogTitle:title})}catch(e){}return}
-  if(navigator.share){try{await navigator.share({text});return}catch(e){if(e.name==="AbortError")return}}
+  if(S){try{await S.share({title:p.title,text:p.text,url:p.url||undefined,dialogTitle:p.title});return "shared"}catch(e){return "cancel"}}
+  if(typeof navigator.share==="function"){
+    const d={title:p.title,text:p.text,...(p.url?{url:p.url}:{})};
+    try{await navigator.share(d);return "shared"}catch(e){if(e.name==="AbortError")return "cancel"}  // ほかのエラー（使えない形など）は LINE へ
+  }
   // LINE は、ページの中から通信するのではなく、リンク（a 要素）で LINE のページへ移る（Content-Security-Policy の connect-src 'none' のまま使える）
   const a=document.createElement("a");
-  a.href="https://line.me/R/msg/text/?"+encodeURIComponent(text);a.target="_blank";a.rel="noopener noreferrer";
+  a.href="https://line.me/R/msg/text/?"+encodeURIComponent(p.text+(p.url?"\n"+p.url:""));a.target="_blank";a.rel="noopener noreferrer";
   document.body.appendChild(a);a.click();a.remove();
+  return "line";
+}
+// 文をコピーする。できたら true
+export async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  // クリップボードの機能が使えないときは、見えない入力欄に入れてコピーする
+  const x=document.createElement("textarea");x.value=t;x.setAttribute("readonly","");x.className="sr";
+  document.body.appendChild(x);x.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}x.remove();return ok;
 }
 
 /* ---------- 音の扱い ----------

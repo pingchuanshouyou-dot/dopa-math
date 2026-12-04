@@ -2,6 +2,9 @@
    ドパマスとドパマス＋は、画面のコード（main.js・screens.js…）は同じで、ここに渡す中身だけがちがう。
    ページの最初に setApp() で中身を入れる。ほかのファイルはここから import して使う */
 export const $=s=>document.querySelector(s);
+/* innerHTML で作った要素の見た目（位置・色など）は style="…" ではなく data-css="…" に書いて、入れた後にこれを呼ぶ。
+   Content-Security-Policy（style-src 'self'）では HTML の style 属性が使えないため。JS から style を書きかえるのは使える */
+export function css(root){root.querySelectorAll("[data-css]").forEach(e=>{e.style.cssText=e.dataset.css;e.removeAttribute("data-css")});return root}
 
 // 設定（ゲームバランスなど）
 export let APP,TIERS,NORMAL_N,BOSS_HP,WEAK,DAILY,LIMIT,QUICK,BASE_DMG,MISS3,MISS2;

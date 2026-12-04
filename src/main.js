@@ -1,8 +1,8 @@
 /* Dopa-Math 画面の制御と入力：プレイ画面（出題・制限時間・ヒント・弱体化・演出・回答の判定・テンキー・ステージの開始と結果）、
    遊ぶ人（ニックネーム）と記録の読み込み、起動（boot） */
-import { $, APP, BASE_DMG, BOSS_HP, DAILY, LIMIT, MISS2, MISS3, NORMAL_N, QUICK, T, TIERS, WEAK, WORLDS, chunk, clashes, courseOf, hintFor, html, makeQ, pointFor, rnd, setApp, stageName, stageTopic, weaken } from "./app.js";
+import { $, APP, BASE_DMG, css, BOSS_HP, DAILY, LIMIT, MISS2, MISS3, NORMAL_N, QUICK, T, TIERS, WEAK, WORLDS, chunk, clashes, courseOf, hintFor, html, makeQ, pointFor, rnd, setApp, stageName, stageTopic, weaken } from "./app.js";
 import { SKINS, applySkin, drawFloats, dur, goMap, opening, rankOf, screen, setMapW, skinsOpen, streak, unlocked, when, xpOf } from "./screens.js";
-import { applyCalm, calm, careNote, mayStart, playEnd, playStart } from "./parent.js";
+import { applyCalm, breakDue, calm, careNote, mayStart, playEnd, playStart, showBreak } from "./parent.js";
 import { audio, bgmStart, bgmStop, setMuted, sfxCrit, sfxHint, sfxNg, sfxOk, sfxWin, tone } from "./audio.js";
 import { haptic, shareOut } from "./device.js";
 import { Store, cloud, startStorage } from "./storage.js";
@@ -72,11 +72,18 @@ export function tick(){
   if(!running)return;
   tRaf=requestAnimationFrame(tick);
   if(busy)return;
+  if(breakDue()){takeBreak();return}
   const lim=LIMIT[sw],dt=(performance.now()-t0)/1000,left=Math.max(0,1-dt/lim),bar=$("#tBar");
   bar.style.transform=`scaleX(${left})`;
   bar.className=dt<QUICK?"":left>.25?"mid":"low";
   if(dt>=QUICK&&!typed)showHint();
   if(dt>=lim)timeUp();
+}
+
+// ひと休みの画面（src/parent.js）。出している間は時間を止め、「続ける」で同じ問題の続きから。「ここでおわる」ならステージを終える
+export function takeBreak(){
+  busy=true;const used=performance.now()-t0,id=runId;
+  showBreak(cont=>{if(!running||id!==runId)return;if(!cont){finish("quit");return}t0=performance.now()-used;busy=false});
 }
 
 /* ---------- 救済①：3秒入力がなければ、最初に計算する塊とぶつかる符号を光らせる ---------- */
@@ -128,7 +135,7 @@ export function enter(){
   card.classList.remove("hit","miss","okb");
 }
 export function burst(){
-  if(calm())return;  // 演出をひかえめにする設定（js/parent.js）
+  if(calm())return;  // 演出をおさえる設定（src/parent.js）
   const r=card.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
   const em=fever>0?["🔥","⭐","✨"]:["✨","⭐","💥"];
   for(let i=0;i<14;i++){
@@ -250,7 +257,7 @@ $("#xpNext").onclick=()=>{audio();xpNext()};
 /* ---------- テンキー ---------- */
 export const KP=["💗","✨","⭐","🩷","💫"];
 export function kiss(x,y){
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  if(calm())return;  // 演出をおさえる設定（端末の「視差効果を減らす」も）のときは粒子を出さない
   const e=document.createElement("span");e.className="kp";e.textContent=KP[rnd(0,KP.length-1)];
   e.style.left=x+"px";e.style.top=y+"px";e.style.setProperty("--dx",rnd(-24,24)+"px");
   document.body.appendChild(e);setTimeout(()=>e.remove(),720);
@@ -330,7 +337,7 @@ export function finish(how){
   $("#cTitle").textContent=TIERS[Math.floor((rankOf(myXp)-1)/10)];
   $("#cBadge").innerHTML=okN?`⚡ 反射神経ランク ${reflex(avg)}<small>正解までの平均 ${avg.toFixed(1)}秒</small>`:"⚡ 反射神経ランク ―<small>次は1問でも正解しよう！</small>";
   $("#cStreak").textContent=streak().days?`・🔥${streak().days}日連続`:"";
-  $("#rS").innerHTML=clear?[1,2,3].map(i=>`<i class="${i>stars?"off":""}" style="animation-delay:${i*.15}s">★</i>`).join(""):"";
+  $("#rS").innerHTML=clear?[1,2,3].map(i=>`<i class="${i>stars?"off":""}" data-css="animation-delay:${i*.15}s">★</i>`).join(""):"";css($("#rS"));
   $("#rN").textContent=done;
   $("#rA").textContent=(okN+misses?Math.round(okN/(okN+misses)*100):0)+"%";
   $("#rC").textContent=maxCombo;$("#rT").textContent=dur(tSum);

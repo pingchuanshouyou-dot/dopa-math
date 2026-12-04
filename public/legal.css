@@ -1,0 +1,20 @@
+/* 保護者向けページ（parents.html・privacy.html・terms.html）の見た目。外のフォントは使わない */
+:root{color-scheme:light dark;--bg:#fff7fb;--card:#ffffff;--text:#1d1536;--sub:#5f5880;--pink:#d41f76;--line:rgba(127,127,160,.25)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b0a33;--card:#2a1d52;--text:#f6f2ff;--sub:#c4bce8;--pink:#ff7ab8}}
+:root[data-theme="dark"]{--bg:#1b0a33;--card:#2a1d52;--text:#f6f2ff;--sub:#c4bce8;--pink:#ff7ab8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;font-size:16px;line-height:1.8;-webkit-text-size-adjust:100%}
+main{max-width:720px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(40px + env(safe-area-inset-bottom,0px))}
+nav{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;font-weight:700;margin-bottom:12px}
+a{color:var(--pink)}
+h1{font-size:26px;line-height:1.4;margin:8px 0 4px}
+.lead{color:var(--sub);margin:0 0 16px}
+section{background:var(--card);border-radius:16px;padding:14px 18px;margin:14px 0;border:1px solid var(--line)}
+h2{font-size:19px;line-height:1.4;margin:4px 0 8px}
+ul,ol{padding-left:1.4em;margin:6px 0}
+li{margin:2px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-top:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+th{white-space:nowrap;color:var(--sub);font-weight:700}
+.ph{background:rgba(255,200,0,.28);border-radius:4px;padding:0 4px;font-weight:700}
+.foot{color:var(--sub);font-size:14px;margin-top:20px}

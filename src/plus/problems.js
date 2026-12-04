@@ -59,6 +59,7 @@ const num=v=>v<0?"−"+(-v):String(v);
 const cf=k=>k===1?"":k===-1?"−":num(k);              // 文字の前の係数（1は書かない）
 const sgn=v=>v<0?" − ":" + ";                          // 2つ目以降の項の符号
 const term=(c,p)=>p===0?String(Math.abs(c)):(Math.abs(c)===1?"":Math.abs(c))+"x"+(p>1?"^"+p:"");
+const xp=n=>n===1?"x":`x^${n}`;                      // x¹ は x と書く
 const lin=(a,b)=>`${cf(a)}x${b?sgn(b)+Math.abs(b):""}`; // ax + b
 
 /* ---------- 乱数係：弱体化のとき、形の選び方は同じまま数字だけ小さくする ---------- */
@@ -82,123 +83,123 @@ export const T={
   // World 1 べき乗の草原：基本の関数
   w1_pow:{n:"xⁿ の不定積分",h:"💡 xⁿ を積分すると、次数が1つ上がって、その次数で割った形になるよ",f:g=>{
     const n=g.n(2,g.k(3,4,5)),k=g.s()*g.n(1,g.k(3,5,7)),a=k*(n+1);
-    return{d:`∫ ${cf(a)}<<x^${n}>> dx = []x^${n+1} + C`,ans:k,f:x=>a*x**n,F:(x,A)=>A*x**(n+1)}}},
+    return{d:`∫ ${cf(a)}<<x^${n}>> dx = []x^${n+1} + C`,ans:k,s:[`${xp(n)} を積分すると {${xp(n+1)}/${n+1}}`,{d:`[] = ${num(a)} ÷ ${n+1} = ${num(k)}`,v:k}],f:x=>a*x**n,F:(x,A)=>A*x**(n+1)}}},
   w1_poly:{n:"多項式の不定積分",h:"💡 項ごとに積分すればOK。光っている項の係数に注目",f:g=>{
     const p=g.n(2,g.k(2,3,4)),q=p-1,d1=g.s()*g.n(1,g.k(3,4,5)),d2=g.s()*g.n(1,g.k(3,4,5)),c1=d1*(p+1),c2=d2*(q+1),b=g.c(2);
     const t1=(c1<0?"−":"")+term(c1,p),t2=sgn(c2)+term(c2,q);
     const ig=b?`(${t1}<<${t2}>>)`:`(<<${t1}>>${t2})`;
     const r=b?`${cf(d1)}x^${p+1} + []x^${q+1}`:`[]x^${p+1}${sgn(d2)}${term(d2,q+1)}`;
-    return{d:`∫ ${ig} dx = ${r} + C`,ans:b?d2:d1,f:x=>c1*x**p+c2*x**q,
+    return{d:`∫ ${ig} dx = ${r} + C`,ans:b?d2:d1,s:b?[`${xp(q)} を積分すると {${xp(q+1)}/${q+1}}`,{d:`[] = ${num(c2)} ÷ ${q+1} = ${num(d2)}`,v:d2}]:[`${xp(p)} を積分すると {${xp(p+1)}/${p+1}}`,{d:`[] = ${num(c1)} ÷ ${p+1} = ${num(d1)}`,v:d1}],f:x=>c1*x**p+c2*x**q,
       F:(x,A)=>b?d1*x**(p+1)+A*x**(q+1):A*x**(p+1)+d2*x**(q+1)}}},
   w1_trig:{n:"三角関数の不定積分",h:"💡 sin と cos、微分するとどっちに変わる？ 符号にも注意",f:g=>{
     const a=g.s()*g.n(1,g.k(3,5,9));
-    return g.c(2)?{d:`∫ ${cf(a)}<<sin x>> dx = [] cos x + C`,ans:-a,f:x=>a*Math.sin(x),F:(x,A)=>A*Math.cos(x)}
-                 :{d:`∫ ${cf(a)}<<cos x>> dx = [] sin x + C`,ans:a,f:x=>a*Math.cos(x),F:(x,A)=>A*Math.sin(x)}}},
+    return g.c(2)?{d:`∫ ${cf(a)}<<sin x>> dx = [] cos x + C`,ans:-a,s:["sin x を積分すると −cos x",{d:`[] = ${num(a)} × (−1) = ${num(-a)}`,v:-a}],f:x=>a*Math.sin(x),F:(x,A)=>A*Math.cos(x)}
+                 :{d:`∫ ${cf(a)}<<cos x>> dx = [] sin x + C`,ans:a,s:["cos x を積分すると sin x（符号はそのまま）",{d:`[] = ${num(a)}`,v:a}],f:x=>a*Math.cos(x),F:(x,A)=>A*Math.sin(x)}}},
   w1_exp:{n:"eˣ と 1/x の不定積分",h:"💡 eˣ は積分しても eˣ のまま。1/x を積分すると log|x|",f:g=>{
     const a=g.s()*g.n(1,g.k(3,5,9));
-    return g.c(2)?{d:`∫ ${cf(a)}<<e^x>> dx = []e^x + C`,ans:a,f:x=>a*Math.exp(x),F:(x,A)=>A*Math.exp(x)}
-                 :{d:`∫ ${a<0?"−":""}<<{${Math.abs(a)}/x}>> dx = [] ⟦log|x|⟧ + C`,ans:a,f:x=>a/x,F:(x,A)=>A*Math.log(Math.abs(x))}}},
+    return g.c(2)?{d:`∫ ${cf(a)}<<e^x>> dx = []e^x + C`,ans:a,s:["e^x は積分しても e^x のまま",{d:`[] = ${num(a)}`,v:a}],f:x=>a*Math.exp(x),F:(x,A)=>A*Math.exp(x)}
+                 :{d:`∫ ${a<0?"−":""}<<{${Math.abs(a)}/x}>> dx = [] ⟦log|x|⟧ + C`,ans:a,s:["{1/x} を積分すると log|x|",{d:`[] = ${num(a)}`,v:a}],f:x=>a/x,F:(x,A)=>A*Math.log(Math.abs(x))}}},
   w1_root:{n:"分数・ルートの不定積分",h:"💡 1/x² は x⁻²、√x は x^(1/2) と書きかえてから積分しよう",f:g=>{
     if(g.c(2)){const a=g.s()*g.n(1,g.k(3,5,7));
-      return{d:`∫ ${a<0?"−":""}<<{${Math.abs(a)}/x^2}>> dx = {[]/x} + C`,ans:-a,f:x=>a/x**2,F:(x,A)=>A/x}}
+      return{d:`∫ ${a<0?"−":""}<<{${Math.abs(a)}/x^2}>> dx = {[]/x} + C`,ans:-a,s:["{1/x^2} = x^{−2} を積分すると −x^{−1} = −{1/x}",{d:`[] = ${num(a)} × (−1) = ${num(-a)}`,v:-a}],f:x=>a/x**2,F:(x,A)=>A/x}}
     const k=g.s()*g.n(1,g.k(2,3,4)),a=3*k;
-    return{d:`∫ ${cf(a)}<<√x>> dx = []x√x + C`,ans:2*k,f:x=>a*Math.sqrt(x),F:(x,A)=>A*x**1.5}}},
+    return{d:`∫ ${cf(a)}<<√x>> dx = []x√x + C`,ans:2*k,s:["√x = x^{1/2} を積分すると {2/3}x^{3/2} = {2/3}x√x",{d:`[] = ${num(a)} × {2/3} = ${num(2*k)}`,v:2*k}],f:x=>a*Math.sqrt(x),F:(x,A)=>A*x**1.5}}},
   // World 2 合成の渓谷：(ax+b) のかたまりごと積分
   w2_pow:{n:"(ax+b)ⁿ の不定積分",h:"💡 カッコの中を1つの文字だと思って積分し、中身の微分（x の係数）で割ろう",f:g=>{
     const a=g.n(2,g.k(2,3,4)),b=g.s()*g.n(1,g.k(3,5,7)),n=g.n(2,g.k(3,4,5)),u=lin(a,b);
-    return{d:`∫ (<<${u}>>)^${n} dx = {1/[]}(${u})^${n+1} + C`,ans:a*(n+1),f:x=>(a*x+b)**n,F:(x,A)=>(a*x+b)**(n+1)/A}}},
+    return{d:`∫ (<<${u}>>)^${n} dx = {1/[]}(${u})^${n+1} + C`,ans:a*(n+1),s:[`かたまりのまま積分：{(${u})^${n+1}/${n+1}}`,`中身 ${u} の微分 ${a} でも割る`,{d:`[] = ${n+1} × ${a} = ${a*(n+1)}`,v:a*(n+1)}],f:x=>(a*x+b)**n,F:(x,A)=>(a*x+b)**(n+1)/A}}},
   w2_exp:{n:"e^(ax+b) の不定積分",h:"💡 e のかたまりはそのまま。肩の中身の微分で割ろう",f:g=>{
     const a=g.n(2,g.k(3,4,5)),b=g.s()*g.n(1,g.k(3,5,7)),u=lin(a,b);
-    return{d:`∫ <<e^{${u}}>> dx = {1/[]}e^{${u}} + C`,ans:a,f:x=>Math.exp(a*x+b),F:(x,A)=>Math.exp(a*x+b)/A}}},
+    return{d:`∫ <<e^{${u}}>> dx = {1/[]}e^{${u}} + C`,ans:a,s:["e のかたまりは、積分してもそのまま",`肩の ${u} を微分すると ${a}。その ${a} で割る`,{d:`[] = ${a}`,v:a}],f:x=>Math.exp(a*x+b),F:(x,A)=>Math.exp(a*x+b)/A}}},
   w2_trig:{n:"sin(ax+b)・cos(ax+b) の不定積分",h:"💡 sin・cos の入れかわりと符号、それから中身の微分で割るのを忘れずに",f:g=>{
     const a=g.n(2,g.k(3,5,7)),b=g.s()*g.n(1,g.k(2,3,5)),u=lin(a,b);
-    return g.c(2)?{d:`∫ cos(<<${u}>>) dx = {1/[]} sin(${u}) + C`,ans:a,f:x=>Math.cos(a*x+b),F:(x,A)=>Math.sin(a*x+b)/A}
-                 :{d:`∫ sin(<<${u}>>) dx = −{1/[]} cos(${u}) + C`,ans:a,f:x=>Math.sin(a*x+b),F:(x,A)=>-Math.cos(a*x+b)/A}}},
+    return g.c(2)?{d:`∫ cos(<<${u}>>) dx = {1/[]} sin(${u}) + C`,ans:a,s:["cos を積分すると sin",`中身 ${u} を微分すると ${a}。その ${a} で割る`,{d:`[] = ${a}`,v:a}],f:x=>Math.cos(a*x+b),F:(x,A)=>Math.sin(a*x+b)/A}
+                 :{d:`∫ sin(<<${u}>>) dx = −{1/[]} cos(${u}) + C`,ans:a,s:["sin を積分すると −cos",`中身 ${u} を微分すると ${a}。その ${a} で割る`,{d:`[] = ${a}`,v:a}],f:x=>Math.sin(a*x+b),F:(x,A)=>-Math.cos(a*x+b)/A}}},
   w2_recip:{n:"1/(ax+b) の不定積分",h:"💡 log|ax+b| の形。微分すると中身の微分が前に出てくるよ",f:g=>{
     const a=g.n(2,g.k(3,5,7)),b=g.s()*g.n(1,g.k(3,5,7)),u=lin(a,b);
-    return{d:`∫ <<{1/${u}}>> dx = {1/[]} ⟦log|${u}|⟧ + C`,ans:a,f:x=>1/(a*x+b),F:(x,A)=>Math.log(Math.abs(a*x+b))/A}}},
+    return{d:`∫ <<{1/${u}}>> dx = {1/[]} ⟦log|${u}|⟧ + C`,ans:a,s:[`{1/(${u})} を積分すると log|${u}| のなかま`,`中身 ${u} を微分すると ${a}。その ${a} で割る`,{d:`[] = ${a}`,v:a}],f:x=>1/(a*x+b),F:(x,A)=>Math.log(Math.abs(a*x+b))/A}}},
   w2_root:{n:"√(ax+b) の不定積分",h:"💡 √ は ½ 乗。½+1 = 3/2 乗にして、3/2 と中身の微分で割ろう",f:g=>{
     const a=g.n(2,g.k(3,4,5)),b=g.n(1,g.k(3,5,7)),u=lin(a,b);
-    return{d:`∫ √(<<${u}>>) dx = {2/[]}(${u})√(${u}) + C`,ans:3*a,f:x=>Math.sqrt(a*x+b),F:(x,A)=>2/A*(a*x+b)**1.5}}},
+    return{d:`∫ √(<<${u}>>) dx = {2/[]}(${u})√(${u}) + C`,ans:3*a,s:[`√(${u}) = (${u})^{1/2} を積分すると {2/3}(${u})^{3/2}`,`中身 ${u} の微分 ${a} でも割る`,{d:`[] = 3 × ${a} = ${3*a}`,v:3*a}],f:x=>Math.sqrt(a*x+b),F:(x,A)=>2/A*(a*x+b)**1.5}}},
   // World 3 置換の森：中身を t とおく
   w3_poly:{n:"置換積分（x²+c）",h:"💡 x²+c を t とおくと、光っている所がまるごと dt の仲間になるよ",f:g=>{
     const n=g.n(2,g.k(3,4,5)),c=g.n(1,g.k(5,6,7)),two=g.c(2),u=`x^2 + ${c}`;
-    return{d:`∫ ${two?"2":""}x(<<${u}>>)^${n} dx = {1/[]}(${u})^${n+1} + C`,ans:two?n+1:2*(n+1),
+    return{d:`∫ ${two?"2":""}x(<<${u}>>)^${n} dx = {1/[]}(${u})^${n+1} + C`,ans:two?n+1:2*(n+1),s:[`t = ${u} とおくと dt = 2x dx`,two?`∫ t^${n} dt = {t^${n+1}/${n+1}}`:`x dx = {1/2}dt だから {1/2}∫ t^${n} dt = {t^${n+1}/${2*(n+1)}}`,{d:two?`[] = ${n+1}`:`[] = 2 × ${n+1} = ${2*(n+1)}`,v:two?n+1:2*(n+1)}],
       f:x=>(two?2:1)*x*(x*x+c)**n,F:(x,A)=>(x*x+c)**(n+1)/A}}},
   w3_exp:{n:"置換積分（e の肩が xⁿ）",h:"💡 e の肩を t とおこう。光っている所が dt の材料",f:g=>{
     const m=g.n(2,g.k(2,3,3)),k=g.n(1,g.k(3,4,5)),b=g.c(2),pre=m===2?"x":`x^${m-1}`;
-    return{d:`∫ ${cf(k)}<<${pre}>>e^{x^${m}} dx = ${b?`{[]/${m}}`:`{${k}/[]}`}e^{x^${m}} + C`,ans:b?k:m,
+    return{d:`∫ ${cf(k)}<<${pre}>>e^{x^${m}} dx = ${b?`{[]/${m}}`:`{${k}/[]}`}e^{x^${m}} + C`,ans:b?k:m,s:[`t = x^${m} とおくと dt = ${m}${pre} dx`,`∫ ${cf(k)}${pre}e^{x^${m}} dx = {${k}/${m}}∫ e^t dt = {${k}/${m}}e^t`,{d:`[] = ${b?k:m}`,v:b?k:m}],
       f:x=>k*x**(m-1)*Math.exp(x**m),F:(x,A)=>(b?A/m:k/A)*Math.exp(x**m)}}},
   w3_trig:{n:"置換積分（sinⁿx cos x など）",h:"💡 sin x（または cos x）を t とおくと、残りの三角関数が dt になるよ",f:g=>{
     const n=g.n(2,g.k(3,4,5)),b=g.c(2),m=g.n(1,g.k(2,3,4));
     if(g.c(2)){
-      return b?{d:`∫ <<sin^${n}x>> cos x dx = {1/[]}sin^${n+1}x + C`,ans:n+1,f:x=>Math.sin(x)**n*Math.cos(x),F:(x,A)=>Math.sin(x)**(n+1)/A}
-              :{d:`∫ ${m*(n+1)}<<sin^${n}x>> cos x dx = []sin^${n+1}x + C`,ans:m,f:x=>m*(n+1)*Math.sin(x)**n*Math.cos(x),F:(x,A)=>A*Math.sin(x)**(n+1)}}
-    return b?{d:`∫ <<cos^${n}x>> sin x dx = −{1/[]}cos^${n+1}x + C`,ans:n+1,f:x=>Math.cos(x)**n*Math.sin(x),F:(x,A)=>-(Math.cos(x)**(n+1))/A}
-            :{d:`∫ ${m*(n+1)}<<cos^${n}x>> sin x dx = −[]cos^${n+1}x + C`,ans:m,f:x=>m*(n+1)*Math.cos(x)**n*Math.sin(x),F:(x,A)=>-A*Math.cos(x)**(n+1)}}},
+      return b?{d:`∫ <<sin^${n}x>> cos x dx = {1/[]}sin^${n+1}x + C`,ans:n+1,s:["t = sin x とおくと dt = cos x dx",`∫ t^${n} dt = {t^${n+1}/${n+1}}`,{d:`[] = ${n+1}`,v:n+1}],f:x=>Math.sin(x)**n*Math.cos(x),F:(x,A)=>Math.sin(x)**(n+1)/A}
+              :{d:`∫ ${m*(n+1)}<<sin^${n}x>> cos x dx = []sin^${n+1}x + C`,ans:m,s:["t = sin x とおくと dt = cos x dx",`∫ ${m*(n+1)}t^${n} dt = {${m*(n+1)}/${n+1}}t^${n+1}`,{d:`[] = ${m*(n+1)} ÷ ${n+1} = ${m}`,v:m}],f:x=>m*(n+1)*Math.sin(x)**n*Math.cos(x),F:(x,A)=>A*Math.sin(x)**(n+1)}}
+    return b?{d:`∫ <<cos^${n}x>> sin x dx = −{1/[]}cos^${n+1}x + C`,ans:n+1,s:["t = cos x とおくと dt = −sin x dx",`−∫ t^${n} dt = −{t^${n+1}/${n+1}}`,{d:`[] = ${n+1}`,v:n+1}],f:x=>Math.cos(x)**n*Math.sin(x),F:(x,A)=>-(Math.cos(x)**(n+1))/A}
+            :{d:`∫ ${m*(n+1)}<<cos^${n}x>> sin x dx = −[]cos^${n+1}x + C`,ans:m,s:["t = cos x とおくと dt = −sin x dx",`−∫ ${m*(n+1)}t^${n} dt = −{${m*(n+1)}/${n+1}}t^${n+1}`,{d:`[] = ${m*(n+1)} ÷ ${n+1} = ${m}`,v:m}],f:x=>m*(n+1)*Math.cos(x)**n*Math.sin(x),F:(x,A)=>-A*Math.cos(x)**(n+1)}}},
   w3_log:{n:"分子が分母の微分になっている積分",h:"💡 分母を微分すると分子になっている！ そういうときは log|分母|",f:g=>{
     const p=g.s()*g.n(1,g.k(3,4,5)),q=g.s()*g.n(1,g.k(3,5,7)),k=g.s()*g.n(1,g.k(2,3,5));
     const den=`x^2${sgn(p)}${term(p,1)}${sgn(q)}${Math.abs(q)}`,top=`2x${sgn(p)}${Math.abs(p)}`,K=Math.abs(k);
-    return{d:`∫ ${k<0?"−":""}<<{${K===1?top:`${K}(${top})`}/${den}}>> dx = [] ⟦log|${den}|⟧ + C`,ans:k,
+    return{d:`∫ ${k<0?"−":""}<<{${K===1?top:`${K}(${top})`}/${den}}>> dx = [] ⟦log|${den}|⟧ + C`,ans:k,s:[`分母 ${den} を微分すると ${top}（分子と同じ形）`,"{(分母の微分)/(分母)} を積分すると log|分母|",{d:`[] = ${num(k)}`,v:k}],
       f:x=>k*(2*x+p)/(x*x+p*x+q),F:(x,A)=>A*Math.log(Math.abs(x*x+p*x+q))}}},
   w3_lnpow:{n:"置換積分（log x・eˣ をまとめて t）",h:"💡 光っている所を t とおくと、残りがちょうど dt になるよ",f:g=>{
     const n=g.n(2,g.k(3,4,5));
     if(g.c(2)){const c=g.n(1,g.k(3,4,5));
-      return{d:`∫ <<e^x>>(e^x + ${c})^${n} dx = {1/[]}(e^x + ${c})^${n+1} + C`,ans:n+1,f:x=>Math.exp(x)*(Math.exp(x)+c)**n,F:(x,A)=>(Math.exp(x)+c)**(n+1)/A}}
-    return{d:`∫ <<{(log x)^${n}/x}>> dx = {1/[]}(log x)^${n+1} + C`,ans:n+1,f:x=>Math.log(x)**n/x,F:(x,A)=>Math.log(x)**(n+1)/A}}},
+      return{d:`∫ <<e^x>>(e^x + ${c})^${n} dx = {1/[]}(e^x + ${c})^${n+1} + C`,ans:n+1,s:[`t = e^x + ${c} とおくと dt = e^x dx`,`∫ t^${n} dt = {t^${n+1}/${n+1}}`,{d:`[] = ${n+1}`,v:n+1}],f:x=>Math.exp(x)*(Math.exp(x)+c)**n,F:(x,A)=>(Math.exp(x)+c)**(n+1)/A}}
+    return{d:`∫ <<{(log x)^${n}/x}>> dx = {1/[]}(log x)^${n+1} + C`,ans:n+1,s:["t = log x とおくと dt = {1/x} dx",`∫ t^${n} dt = {t^${n+1}/${n+1}}`,{d:`[] = ${n+1}`,v:n+1}],f:x=>Math.log(x)**n/x,F:(x,A)=>Math.log(x)**(n+1)/A}}},
   // World 4 部分の洞窟：部分積分
   w4_xexp:{n:"部分積分（x と eˣ）",h:"💡 光っている所を微分する側に。∫f g′ = f g − ∫f′ g",f:g=>{
     if(g.c(2)){const k=g.s()*g.n(1,g.k(3,5,7));
-      return{d:`∫ (<<x${sgn(k)}${Math.abs(k)}>>)e^x dx = (x + [])e^x + C`,ans:k-1,f:x=>(x+k)*Math.exp(x),F:(x,A)=>(x+A)*Math.exp(x)}}
+      return{d:`∫ (<<x${sgn(k)}${Math.abs(k)}>>)e^x dx = (x + [])e^x + C`,ans:k-1,s:[`x${sgn(k)}${Math.abs(k)} を微分する側、e^x を積分する側にして部分積分`,`(x${sgn(k)}${Math.abs(k)})e^x − ∫ e^x dx = (x${sgn(k)}${Math.abs(k)} − 1)e^x`,{d:`[] = ${num(k)} − 1 = ${num(k-1)}`,v:k-1}],f:x=>(x+k)*Math.exp(x),F:(x,A)=>(x+A)*Math.exp(x)}}
     const a=g.n(2,g.k(2,3,4));
-    return{d:`∫ <<x>>e^{${a}x} dx = {1/[]}(${a}x − 1)e^{${a}x} + C`,ans:a*a,f:x=>x*Math.exp(a*x),F:(x,A)=>(a*x-1)*Math.exp(a*x)/A}}},
+    return{d:`∫ <<x>>e^{${a}x} dx = {1/[]}(${a}x − 1)e^{${a}x} + C`,ans:a*a,s:[`x を微分する側、e^{${a}x} を積分する側にして部分積分`,`{x/${a}}e^{${a}x} − ∫ {1/${a}}e^{${a}x} dx = {x/${a}}e^{${a}x} − {1/${a*a}}e^{${a}x}`,{d:`[] = ${a} × ${a} = ${a*a}`,v:a*a}],f:x=>x*Math.exp(a*x),F:(x,A)=>(a*x-1)*Math.exp(a*x)/A}}},
   w4_xtrig:{n:"部分積分（x と sin・cos）",h:"💡 光っている所を微分する側に。sin・cos の積分の符号に注意",f:g=>{
     const k=g.s()*g.n(1,g.k(4,6,8)),u=`x${sgn(k)}${Math.abs(k)}`;
-    return g.c(2)?{d:`∫ (<<${u}>>) cos x dx = (x + []) sin x + cos x + C`,ans:k,f:x=>(x+k)*Math.cos(x),F:(x,A)=>(x+A)*Math.sin(x)+Math.cos(x)}
-                 :{d:`∫ (<<${u}>>) sin x dx = −(x + []) cos x + sin x + C`,ans:k,f:x=>(x+k)*Math.sin(x),F:(x,A)=>-(x+A)*Math.cos(x)+Math.sin(x)}}},
+    return g.c(2)?{d:`∫ (<<${u}>>) cos x dx = (x + []) sin x + cos x + C`,ans:k,s:[`${u} を微分する側、cos x を積分する側にして部分積分`,`(${u}) sin x − ∫ sin x dx = (${u}) sin x + cos x`,{d:`[] = ${num(k)}`,v:k}],f:x=>(x+k)*Math.cos(x),F:(x,A)=>(x+A)*Math.sin(x)+Math.cos(x)}
+                 :{d:`∫ (<<${u}>>) sin x dx = −(x + []) cos x + sin x + C`,ans:k,s:[`${u} を微分する側、sin x を積分する側にして部分積分`,`−(${u}) cos x + ∫ cos x dx = −(${u}) cos x + sin x`,{d:`[] = ${num(k)}`,v:k}],f:x=>(x+k)*Math.sin(x),F:(x,A)=>-(x+A)*Math.cos(x)+Math.sin(x)}}},
   w4_log:{n:"部分積分（log x）",h:"💡 log x は微分する側に。微分すると 1/x になってスッキリするよ",f:g=>{
     if(g.c(2)){const k=g.s()*g.n(1,g.k(3,5,7));
-      return{d:`∫ ${cf(k)}<<log x>> dx = ${cf(k)}x log x + []x + C`,ans:-k,f:x=>k*Math.log(x),F:(x,A)=>k*x*Math.log(x)+A*x}}
+      return{d:`∫ ${cf(k)}<<log x>> dx = ${cf(k)}x log x + []x + C`,ans:-k,s:["log x を微分する側、1 を積分する側にして部分積分","x log x − ∫ x · {1/x} dx = x log x − x",{d:`[] = ${num(k)} × (−1) = ${num(-k)}`,v:-k}],f:x=>k*Math.log(x),F:(x,A)=>k*x*Math.log(x)+A*x}}
     const n=g.n(1,g.k(2,3,4)),xn=n===1?"x":`x^${n}`;
-    return{d:`∫ ${xn} <<log x>> dx = {1/${n+1}}x^${n+1} log x − {1/[]}x^${n+1} + C`,ans:(n+1)**2,
+    return{d:`∫ ${xn} <<log x>> dx = {1/${n+1}}x^${n+1} log x − {1/[]}x^${n+1} + C`,ans:(n+1)**2,s:[`log x を微分する側、${xn} を積分する側にして部分積分`,`{x^${n+1}/${n+1}} log x − ∫ {${xn}/${n+1}} dx`,{d:`[] = ${n+1} × ${n+1} = ${(n+1)**2}`,v:(n+1)**2}],
       f:x=>x**n*Math.log(x),F:(x,A)=>x**(n+1)*Math.log(x)/(n+1)-x**(n+1)/A}}},
   w4_x2exp:{n:"部分積分を2回（x² eˣ）",h:"💡 部分積分を2回。x² → 2x → 2 と微分していくよ",f:g=>{
     const p=g.s()*g.n(1,g.k(4,6,8)),B=p-2,C0=2-p,b=g.c(2);
     const ig=`(<<x^2${sgn(p)}${term(p,1)}>>)e^x`;
     const r=b?`(x^2 + []x${C0?sgn(C0)+Math.abs(C0):""})e^x`:`(x^2${B?sgn(B)+term(B,1):""} + [])e^x`;
-    return{d:`∫ ${ig} dx = ${r} + C`,ans:b?B:C0,f:x=>(x*x+p*x)*Math.exp(x),
+    return{d:`∫ ${ig} dx = ${r} + C`,ans:b?B:C0,s:[`部分積分を2回：x^2${sgn(p)}${term(p,1)} → 2x${sgn(p)}${Math.abs(p)} → 2 と微分する`,`(x^2${sgn(p)}${term(p,1)}) − (2x${sgn(p)}${Math.abs(p)}) + 2 をまとめる`,b?{d:`[] = ${num(p)} − 2 = ${num(B)}`,v:B}:{d:`[] = −${p<0?"("+num(p)+")":p} + 2 = ${num(C0)}`,v:C0}],f:x=>(x*x+p*x)*Math.exp(x),
       F:(x,A)=>b?(x*x+A*x+C0)*Math.exp(x):(x*x+B*x+A)*Math.exp(x)}}},
   w4_exptrig:{n:"部分積分（eˣ と sin・cos）",h:"💡 部分積分を2回すると、元の積分がもう一度出てくる。それを移項しよう",f:g=>{
     const a=g.n(1,g.k(2,2,3)),b=g.n(1,g.k(2,3,3)),E=a===1?"e^x":`e^{${a}x}`,S=`sin ${b===1?"":b}x`,Co=`cos ${b===1?"":b}x`,A1=a===1?"":a,B1=b===1?"":b;
-    return g.c(2)?{d:`∫ <<${E}>> ${S} dx = {1/[]}${E}(${A1}${S} − ${B1}${Co}) + C`,ans:a*a+b*b,
+    return g.c(2)?{d:`∫ <<${E}>> ${S} dx = {1/[]}${E}(${A1}${S} − ${B1}${Co}) + C`,ans:a*a+b*b,s:["部分積分を2回すると、元の積分 I がもう一度出てくる",`I を左に移項してまとめると、分母は ${a}^2 + ${b}^2`,{d:`[] = ${a*a} + ${b*b} = ${a*a+b*b}`,v:a*a+b*b}],
         f:x=>Math.exp(a*x)*Math.sin(b*x),F:(x,A)=>Math.exp(a*x)*(a*Math.sin(b*x)-b*Math.cos(b*x))/A}
-      :{d:`∫ <<${E}>> ${Co} dx = {1/[]}${E}(${A1}${Co} + ${B1}${S}) + C`,ans:a*a+b*b,
+      :{d:`∫ <<${E}>> ${Co} dx = {1/[]}${E}(${A1}${Co} + ${B1}${S}) + C`,ans:a*a+b*b,s:["部分積分を2回すると、元の積分 I がもう一度出てくる",`I を左に移項してまとめると、分母は ${a}^2 + ${b}^2`,{d:`[] = ${a*a} + ${b*b} = ${a*a+b*b}`,v:a*a+b*b}],
         f:x=>Math.exp(a*x)*Math.cos(b*x),F:(x,A)=>Math.exp(a*x)*(a*Math.cos(b*x)+b*Math.sin(b*x))/A}}},
   // World 5 定積分の天空城：答えが整数になる定積分
   w5_poly:{n:"多項式の定積分",h:"💡 不定積分を出してから、上端の値 − 下端の値",f:g=>{
     const p=g.n(1,g.k(2,2,3)),d1=g.s()*g.n(1,g.k(2,3,3)),d2=g.s()*g.n(1,g.k(3,4,5)),c1=d1*(p+1),c2=d2*p,lo=g.n(1,2)-1,hi=lo+g.n(1,g.k(2,2,3));
     const F=x=>d1*x**(p+1)+d2*x**p;
-    return{d:`∫[${lo}|${hi}] (<<${(c1<0?"−":"")+term(c1,p)}${sgn(c2)}${term(c2,p-1)}>>) dx = []`,ans:F(hi)-F(lo),
+    return{d:`∫[${lo}|${hi}] (<<${(c1<0?"−":"")+term(c1,p)}${sgn(c2)}${term(c2,p-1)}>>) dx = []`,ans:F(hi)-F(lo),s:[`不定積分は ${cf(d1)}x^${p+1}${sgn(d2)}${term(d2,p)}`,`上端 ${hi} を入れると ${num(F(hi))}、下端 ${lo} を入れると ${num(F(lo))}`,{d:`[] = ${num(F(hi))} − ${F(lo)<0?"("+num(F(lo))+")":F(lo)} = ${num(F(hi)-F(lo))}`,v:F(hi)-F(lo)}],
       f:x=>c1*x**p+c2*x**(p-1),lo,hi,val:A=>A}}},
   w5_basic:{n:"三角関数・1/x の定積分",h:"💡 不定積分を出してから端の値を入れよう。sin 0、cos π、log e の値は覚えてる？",f:g=>{
     const a=g.s()*g.n(1,g.k(3,5,9));
     switch(g.c(3)){
-      case 0:return{d:`∫[0|π] ${cf(a)}<<sin x>> dx = []`,ans:2*a,f:x=>a*Math.sin(x),lo:0,hi:Math.PI,val:A=>A};
-      case 1:return{d:`∫[0|π/2] ${cf(a)}<<cos x>> dx = []`,ans:a,f:x=>a*Math.cos(x),lo:0,hi:Math.PI/2,val:A=>A};
+      case 0:return{d:`∫[0|π] ${cf(a)}<<sin x>> dx = []`,ans:2*a,s:["sin x を積分すると −cos x","(−cos π) − (−cos 0) = 1 + 1 = 2",{d:`[] = ${num(a)} × 2 = ${num(2*a)}`,v:2*a}],f:x=>a*Math.sin(x),lo:0,hi:Math.PI,val:A=>A};
+      case 1:return{d:`∫[0|π/2] ${cf(a)}<<cos x>> dx = []`,ans:a,s:["cos x を積分すると sin x","sin {π/2} − sin 0 = 1 − 0 = 1",{d:`[] = ${num(a)} × 1 = ${num(a)}`,v:a}],f:x=>a*Math.cos(x),lo:0,hi:Math.PI/2,val:A=>A};
       default:{const m=g.n(1,g.k(2,3,3));
-        return{d:`∫[1|${m===1?"e":`e^${m}`}] ${a<0?"−":""}<<{${Math.abs(a)}/x}>> dx = []`,ans:a*m,f:x=>a/x,lo:1,hi:Math.exp(m),val:A=>A}}}}},
+        return{d:`∫[1|${m===1?"e":`e^${m}`}] ${a<0?"−":""}<<{${Math.abs(a)}/x}>> dx = []`,ans:a*m,s:["{1/x} を積分すると log|x|",`log ${m===1?"e":`e^${m}`} − log 1 = ${m} − 0 = ${m}`,{d:`[] = ${num(a)} × ${m} = ${num(a*m)}`,v:a*m}],f:x=>a/x,lo:1,hi:Math.exp(m),val:A=>A}}}}},
   w5_sub:{n:"答えが分数になる定積分",h:"💡 置換したら端も t の値に変わるよ。x = 0 なら t = ?",f:g=>{
     const n=g.n(2,g.k(4,6,8));
     switch(g.c(3)){
-      case 0:return{d:`∫[0|π/2] <<sin^${n}x>> cos x dx = {1/[]}`,ans:n+1,f:x=>Math.sin(x)**n*Math.cos(x),lo:0,hi:Math.PI/2,val:A=>1/A};
-      case 1:return{d:`∫[0|π/2] <<cos^${n}x>> sin x dx = {1/[]}`,ans:n+1,f:x=>Math.cos(x)**n*Math.sin(x),lo:0,hi:Math.PI/2,val:A=>1/A};
-      default:return{d:`∫[0|1] <<x^${n}>> dx = {1/[]}`,ans:n+1,f:x=>x**n,lo:0,hi:1,val:A=>1/A}}}},
+      case 0:return{d:`∫[0|π/2] <<sin^${n}x>> cos x dx = {1/[]}`,ans:n+1,s:["t = sin x とおくと、x = 0 のとき t = 0、x = {π/2} のとき t = 1",`∫[0|1] t^${n} dt = {1/${n+1}}`,{d:`[] = ${n+1}`,v:n+1}],f:x=>Math.sin(x)**n*Math.cos(x),lo:0,hi:Math.PI/2,val:A=>1/A};
+      case 1:return{d:`∫[0|π/2] <<cos^${n}x>> sin x dx = {1/[]}`,ans:n+1,s:["t = cos x とおくと、x = 0 のとき t = 1、x = {π/2} のとき t = 0",`∫[0|1] t^${n} dt = {1/${n+1}}`,{d:`[] = ${n+1}`,v:n+1}],f:x=>Math.cos(x)**n*Math.sin(x),lo:0,hi:Math.PI/2,val:A=>1/A};
+      default:return{d:`∫[0|1] <<x^${n}>> dx = {1/[]}`,ans:n+1,s:[`x^${n} を積分すると {x^${n+1}/${n+1}}`,`{1/${n+1}} − 0 = {1/${n+1}}`,{d:`[] = ${n+1}`,v:n+1}],f:x=>x**n,lo:0,hi:1,val:A=>1/A}}}},
   w5_parts:{n:"部分積分の定積分",h:"💡 部分積分の f g の部分にも、端の値を入れるのを忘れずに",f:g=>{
     const k=g.s()*g.n(1,g.k(3,5,9));
     switch(g.c(3)){
-      case 0:return{d:`∫[0|π] ${cf(k)}<<x>> sin x dx = []π`,ans:k,f:x=>k*x*Math.sin(x),lo:0,hi:Math.PI,val:A=>A*Math.PI};
-      case 1:return{d:`∫[0|1] ${cf(k)}<<x>>e^x dx = []`,ans:k,f:x=>k*x*Math.exp(x),lo:0,hi:1,val:A=>A};
-      default:return{d:`∫[1|e] ${cf(k)}<<log x>> dx = []`,ans:k,f:x=>k*Math.log(x),lo:1,hi:Math.E,val:A=>A}}}}
+      case 0:return{d:`∫[0|π] ${cf(k)}<<x>> sin x dx = []π`,ans:k,s:["部分積分すると ∫ x sin x dx = −x cos x + sin x","0 から π まで入れると (−π cos π + sin π) − 0 = π",{d:`[] = ${num(k)}`,v:k}],f:x=>k*x*Math.sin(x),lo:0,hi:Math.PI,val:A=>A*Math.PI};
+      case 1:return{d:`∫[0|1] ${cf(k)}<<x>>e^x dx = []`,ans:k,s:["部分積分すると ∫ x e^x dx = (x − 1)e^x","0 から 1 まで入れると 0 − (−1) = 1",{d:`[] = ${num(k)} × 1 = ${num(k)}`,v:k}],f:x=>k*x*Math.exp(x),lo:0,hi:1,val:A=>A};
+      default:return{d:`∫[1|e] ${cf(k)}<<log x>> dx = []`,ans:k,s:["部分積分すると ∫ log x dx = x log x − x","1 から e まで入れると (e − e) − (0 − 1) = 1",{d:`[] = ${num(k)} × 1 = ${num(k)}`,v:k}],f:x=>k*Math.log(x),lo:1,hi:Math.E,val:A=>A}}}}
 };
 
 /* ---------- ワールドとステージ ---------- */
@@ -246,8 +247,11 @@ export function build(tpl,L,replay,rand=Math.random){
   const g=Gen(L,replay,rand),p=T[tpl].f(g);
   if(!Number.isInteger(p.ans)||Math.abs(p.ans)>999)return null;
   const r=render(p.d);
-  return{tpl,L,ch:g.ch,ast:r,text:r.t,ans:p.ans,lead:LEAD,weak:!!replay,math:p};
+  return{tpl,L,ch:g.ch,ast:r,text:r.t,ans:p.ans,lead:LEAD,weak:!!replay,math:p,steps:stepsOf(p)};
 }
+/* 途中式：型ごとに s に書いた段を、画面用に変換する。最後の段は「□ = 数」で、その数（v）が答えになる
+   1つの段は { t: 文字だけの式, h: 画面用のHTML, v: 結果の数（最後の段だけ） } */
+export const stepsOf=p=>(p.s||[]).map(x=>{const o=typeof x==="string"?{d:x}:x,r=render(o.d);return{t:r.t,h:r.h,v:o.v??null}});
 export function makeQ(tpls,L,seen,rand=Math.random){
   for(let i=0;i<80;i++){
     const t=tpls[i<40?rnd(0,tpls.length-1,rand):i%tpls.length];
@@ -272,6 +276,8 @@ export const text=a=>a.t;
 export const chunk=a=>a.key?{id:1}:null;   // ヒントで光らせる所（<<..>> で囲んだ所）
 export const clashes=()=>[];               // 符号のぶつかりは使わない
 export const hintFor=q=>T[q.tpl].h;        // ヒントの一言は型ごとに決めてある
+export const pointFor=q=>T[q.tpl].h.replace(/^💡\s*/,"");  // 「ここがポイント」の一言（ヒントと同じ中身）
+export const courseOf=()=>"積分";          // コース（学習の記録に使う）
 
 /* ---------- シードを固定できる乱数（テスト用。同じシードなら毎回同じ問題が出る） ---------- */
 export function mulberry32(seed){

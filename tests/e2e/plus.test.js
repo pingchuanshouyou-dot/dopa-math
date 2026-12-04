@@ -17,6 +17,21 @@ exports.tests = [
     assert.match(await t.ev(() => shareText()), /^【Dopa-Math＋ 学習報告】/);
     assert.strictEqual(await t.page.textContent("#cTitle"), "積分デビュー🐣");
   }},
+  { name: "まちがえると、積分の途中式と「□ = 答え」が出て、記録のコースは「積分」", fn: async t => {
+    await t.register();
+    await t.ev(() => { startStage(1, 0); q = build("w2_pow", 1); showQ(); }); await t.page.waitForTimeout(200);
+    const ans = await t.ev(() => String(q.ans));
+    await t.wrong(); await t.page.waitForTimeout(400);
+    const x = await t.ev(() => ({ q: $("#xpQ").textContent, st: [...document.querySelectorAll("#xpSt li .xpe")].map(e => e.textContent), pt: $("#xpPt").textContent }));
+    assert.ok(x.q.includes("□ = " + ans), x.q);
+    assert.ok(x.st.length >= 2, x.st.join(" / "));
+    assert.ok(x.st.at(-1).replace(/\s/g, "").endsWith("=" + ans), x.st.at(-1));
+    assert.match(x.pt, /中身の微分/);
+    await t.page.click("#xpNext"); await t.page.waitForTimeout(150);
+    const d = await t.ev(() => JSON.parse(localStorage.getItem("dopamathplus-daily:_")));
+    assert.strictEqual(d[0].course, "積分");
+    assert.deepStrictEqual(d[0].sk.w2_pow, { n: 1, ok: 0 });
+  }},
   { name: "8秒でヒントが光り、型ごとの一言が出る", fn: async t => {
     await t.register();
     await t.ev(() => { startStage(1, 0); t0 -= QUICK * 1000 + 100; });

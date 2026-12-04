@@ -134,52 +134,52 @@ const divS=g=>{const b=g.s()*g.n(2,g.k(3,4,4)),q=g.s()*g.n(1,g.k(3,4,4));return 
    そのかわり L（0→1→2）で使う数の上限を上げて、ステージの後半ほど手応えが出るようにする */
 export const T={
   // World 1 マイナスの草原：カッコなし・1桁
-  a1_negans:{n:"答えがマイナスになる引き算",f:g=>{const a=g.n(1,g.k(4,6,8));return sub(I(a),I(g.n(a+1,Math.max(a+1,big(g)))))}},
-  a1_negstart:{n:"マイナスから始まる計算",f:g=>opj(g.op(),Ib(-g.n(1,big(g))),I(g.n(1,big(g))))},
-  a1_rush:{n:"2つの数の加減ラッシュ",f:g=>opj(g.op(),nb(g,1,big(g)),I(g.n(2,big(g))))},
-  a1_three:{n:"3つの数の加減",f:g=>opj(g.op(),opj(g.op(),I(g.n(1,big(g))),I(g.n(1,big(g)))),I(g.n(1,big(g))))},
-  a1_threeneg:{n:"マイナスから始まる3つの数の加減",f:g=>opj(g.op(),opj(g.op(),Ib(-g.n(1,big(g))),I(g.n(1,big(g)))),I(g.n(1,big(g))))},
-  a1_long:{n:"3つの数の加減ラッシュ",f:g=>{const h=g.k(4,5,6);return opj(g.op(),opj(g.op(),nb(g,1,h),I(g.n(1,h))),I(g.n(1,h)))}},
+  a1_negans:{n:"答えがマイナスになる引き算",p:"小さい数から大きい数を引くと、答えはマイナス。大きい数 − 小さい数 を計算して、− を付けよう",f:g=>{const a=g.n(1,g.k(4,6,8));return sub(I(a),I(g.n(a+1,Math.max(a+1,big(g)))))}},
+  a1_negstart:{n:"マイナスから始まる計算",p:"数直線で考えよう。−から始めて、＋なら右へ、−なら左へ進むよ",f:g=>opj(g.op(),Ib(-g.n(1,big(g))),I(g.n(1,big(g))))},
+  a1_rush:{n:"2つの数の加減ラッシュ",p:"数直線で考えよう。＋なら右へ、−なら左へ進むよ",f:g=>opj(g.op(),nb(g,1,big(g)),I(g.n(2,big(g))))},
+  a1_three:{n:"3つの数の加減",p:"3つの数は、左から順に2つずつ計算すればOK",f:g=>opj(g.op(),opj(g.op(),I(g.n(1,big(g))),I(g.n(1,big(g)))),I(g.n(1,big(g))))},
+  a1_threeneg:{n:"マイナスから始まる3つの数の加減",p:"マイナスから始まっても、左から順に2つずつ計算すればOK",f:g=>opj(g.op(),opj(g.op(),Ib(-g.n(1,big(g))),I(g.n(1,big(g)))),I(g.n(1,big(g))))},
+  a1_long:{n:"3つの数の加減ラッシュ",p:"左から順に2つずつ。1つずつ数直線を動くイメージで",f:g=>{const h=g.k(4,5,6);return opj(g.op(),opj(g.op(),nb(g,1,h),I(g.n(1,h))),I(g.n(1,h)))}},
   // World 2 カッコの迷宮：1桁。教科書どおり正の数も (+4) と書く
-  a2_same:{n:"同じ符号のカッコ付き足し算",f:g=>{const s=g.s();return add(S(s*g.n(1,big(g))),S(s*g.n(1,big(g))))}},
-  a2_diff:{n:"ちがう符号のカッコ付き足し算",f:g=>{const s=g.s();return add(S(s*g.n(1,big(g))),S(-s*g.n(1,big(g))))}},
-  a2_addsub:{n:"カッコ付きの足し算・引き算",f:g=>{const k=g.c(3),x=S(g.s()*g.n(1,big(g))),y=g.n(1,big(g));
+  a2_same:{n:"同じ符号のカッコ付き足し算",p:"同じ符号どうしの足し算は、数を足して、その符号を付ける",f:g=>{const s=g.s();return add(S(s*g.n(1,big(g))),S(s*g.n(1,big(g))))}},
+  a2_diff:{n:"ちがう符号のカッコ付き足し算",p:"ちがう符号の足し算は、大きい方から小さい方を引いて、大きい方の符号を付ける",f:g=>{const s=g.s();return add(S(s*g.n(1,big(g))),S(-s*g.n(1,big(g))))}},
+  a2_addsub:{n:"カッコ付きの足し算・引き算",p:"＋(−3) は −3、−(+3) は −3。符号を1つにまとめてから計算しよう",f:g=>{const k=g.c(3),x=S(g.s()*g.n(1,big(g))),y=g.n(1,big(g));
     return k===0?add(x,S(y)):k===1?add(x,I(-y)):sub(x,S(y))}},
-  a2_subneg:{n:"マイナスを引く計算",f:g=>sub(sgn(g,1,big(g)),I(-g.n(1,big(g))))},
-  a2_mul1:{n:"カッコ付きの掛け算（片方がマイナス）",f:g=>{const a=g.n(2,g.k(3,4,5)),b=g.n(2,g.k(3,4,5));return g.c(2)?mul(I(-a),I(b)):mul(I(b),I(-a))}},
-  a2_mul2:{n:"カッコ付きの掛け算（1〜5の段）",f:g=>{const [sa,sb]=negPair(g,false);return mul(I(sa*g.n(2,g.k(3,4,5))),I(sb*g.n(2,g.k(3,4,5))))}},
+  a2_subneg:{n:"マイナスを引く計算",p:"マイナスを引くのは、プラスを足すのと同じ。−(−3) は ＋3",f:g=>sub(sgn(g,1,big(g)),I(-g.n(1,big(g))))},
+  a2_mul1:{n:"カッコ付きの掛け算（片方がマイナス）",p:"マイナスが1つの掛け算は、答えがマイナス",f:g=>{const a=g.n(2,g.k(3,4,5)),b=g.n(2,g.k(3,4,5));return g.c(2)?mul(I(-a),I(b)):mul(I(b),I(-a))}},
+  a2_mul2:{n:"カッコ付きの掛け算（1〜5の段）",p:"マイナスが1つなら答えはマイナス、2つなら答えはプラス",f:g=>{const [sa,sb]=negPair(g,false);return mul(I(sa*g.n(2,g.k(3,4,5))),I(sb*g.n(2,g.k(3,4,5))))}},
   // World 3 反転の火山
-  a3_mul1:{n:"正負の掛け算（片方がマイナス）",f:g=>mul99(g,true)},
-  a3_mul2:{n:"正負の掛け算（九九ぜんぶ）",f:g=>mul99(g,false)},
-  a3_div:{n:"九九の逆で解く割り算",f:g=>{const [sd,sb]=negPair(g,false),b=g.n(2,big(g));return div(I(sd*b*g.n(2,big(g))),I(sb*b))}},  // 割られる数か割る数に必ずマイナス
-  a3_md0:{n:"掛け算・割り算のミックスと0",f:g=>{switch(g.c(5)){
+  a3_mul1:{n:"正負の掛け算（片方がマイナス）",p:"マイナスが1つの掛け算は、答えがマイナス",f:g=>mul99(g,true)},
+  a3_mul2:{n:"正負の掛け算（九九ぜんぶ）",p:"マイナスが1つなら答えはマイナス、2つなら答えはプラス",f:g=>mul99(g,false)},
+  a3_div:{n:"九九の逆で解く割り算",p:"割り算も掛け算と同じ。マイナスが1つなら答えはマイナス、2つならプラス",f:g=>{const [sd,sb]=negPair(g,false),b=g.n(2,big(g));return div(I(sd*b*g.n(2,big(g))),I(sb*b))}},  // 割られる数か割る数に必ずマイナス
+  a3_md0:{n:"掛け算・割り算のミックスと0",p:"0 に何を掛けても、0 を何で割っても、答えは 0",f:g=>{switch(g.c(5)){
     case 0:case 1:return mul99(g,false);
     case 2:case 3:{const b=g.s()*g.n(2,big(g)),q=g.s()*g.n(1,big(g));return div(I(b*q),I(b))}
     default:switch(g.c(3)){case 0:return div(I(0),sgn(g,2,big(g)));case 1:return mul(I(0),sgn(g,2,big(g)));default:return mul(sgn(g,2,big(g)),I(0))}}}},  // 0の計算は5回に1回くらい
-  a3_pow:{n:"2乗の基礎",f:g=>{const a=g.n(2,g.k(3,4,5));switch(g.c(3)){case 0:return W(I(-a),2);case 1:return U(W(I(a),2));default:return W(I(a),2)}}},
-  a3_three:{n:"簡単な3つの掛け算",f:g=>{const h=g.k(2,3,3);return mul(mul(sgn(g,1,h),sgn(g,2,h)),sgn(g,2,h))}},
+  a3_pow:{n:"2乗の基礎",p:"(−3)² は (−3)×(−3) で プラス。−3² は −(3×3) で マイナス。かっこがあるかを見よう",f:g=>{const a=g.n(2,g.k(3,4,5));switch(g.c(3)){case 0:return W(I(-a),2);case 1:return U(W(I(a),2));default:return W(I(a),2)}}},
+  a3_three:{n:"簡単な3つの掛け算",p:"3つの掛け算は、マイナスの数を数えよう。奇数ならマイナス、偶数ならプラス",f:g=>{const h=g.k(2,3,3);return mul(mul(sgn(g,1,h),sgn(g,2,h)),sgn(g,2,h))}},
   // World 4 四則の要塞：掛け算は1〜4の段、足し引きは1〜5。計算の順番だけに集中
-  a4_mulplus:{n:"掛け算が先頭（足し算つき）",f:g=>add(mulS(g),sgn(g,1,g.k(3,4,5)))},
-  a4_mulminus:{n:"掛け算が先頭（引き算つき）",f:g=>sub(mulS(g),sgn(g,1,g.k(3,4,5)))},
-  a4_mulback:{n:"掛け算が後ろの混合式",f:g=>opj(g.op(),sgn(g,1,g.k(3,4,5)),mulS(g))},
-  a4_div:{n:"割り算が先頭の混合式",f:g=>opj(g.op(),divS(g),sgn(g,1,g.k(3,4,5)))},
-  a4_divback:{n:"割り算が後ろの混合式",f:g=>opj(g.op(),sgn(g,1,g.k(3,4,5)),divS(g))},
-  a4_par:{n:"カッコの中を先に計算する四則混合",f:g=>{const op=g.op(),a=nb(g,1,g.k(3,4,5));let b=g.n(1,g.k(3,4,5));
+  a4_mulplus:{n:"掛け算が先頭（足し算つき）",p:"掛け算・割り算は、足し算・引き算より先に計算する",f:g=>add(mulS(g),sgn(g,1,g.k(3,4,5)))},
+  a4_mulminus:{n:"掛け算が先頭（引き算つき）",p:"掛け算・割り算は、足し算・引き算より先に計算する",f:g=>sub(mulS(g),sgn(g,1,g.k(3,4,5)))},
+  a4_mulback:{n:"掛け算が後ろの混合式",p:"後ろにある掛け算も先に計算する。左から順ではないよ",f:g=>opj(g.op(),sgn(g,1,g.k(3,4,5)),mulS(g))},
+  a4_div:{n:"割り算が先頭の混合式",p:"割り算は、足し算・引き算より先に計算する",f:g=>opj(g.op(),divS(g),sgn(g,1,g.k(3,4,5)))},
+  a4_divback:{n:"割り算が後ろの混合式",p:"後ろにある割り算も先に計算する。左から順ではないよ",f:g=>opj(g.op(),sgn(g,1,g.k(3,4,5)),divS(g))},
+  a4_par:{n:"カッコの中を先に計算する四則混合",p:"かっこの中がいちばん先。そのあと掛け算",f:g=>{const op=g.op(),a=nb(g,1,g.k(3,4,5));let b=g.n(1,g.k(3,4,5));
     if(a.v.n===(op==="−"?b:-b))b+=1;  // カッコの中が0にならないように
     const inner=P(opj(op,a,I(b))),m=sgn(g,2,g.k(3,4,4));
     return g.c(2)?mul(inner,m):mul(m,inner)}},
   // World 5 魔王の城：分母は2〜5だけ
-  a5_fplus:{n:"同じ分母の分数の足し算",f:g=>{const d=g.n(2,g.k(3,4,5)),a=nzd(g,1,d-1,d),R=g.n(1,g.k(1,2,2));
+  a5_fplus:{n:"同じ分母の分数の足し算",p:"分母が同じなら、分子どうしを足すだけ。最後に約分しよう",f:g=>{const d=g.n(2,g.k(3,4,5)),a=nzd(g,1,d-1,d),R=g.n(1,g.k(1,2,2));
     return g.c(2)?add(F(R*d+a,d),F(-a,d)):add(Fb(-a,d),F(R*d+a,d))}},          // 7/2 + (−3/2) ／ −1/3 + 4/3
-  a5_fminus:{n:"同じ分母の分数の引き算",f:g=>{const d=g.n(2,g.k(3,4,5)),a=nzd(g,1,d-1,d),R=g.n(1,g.k(1,2,2));
+  a5_fminus:{n:"同じ分母の分数の引き算",p:"分母が同じなら、分子どうしを引くだけ。最後に約分しよう",f:g=>{const d=g.n(2,g.k(3,4,5)),a=nzd(g,1,d-1,d),R=g.n(1,g.k(1,2,2));
     return g.c(2)?sub(Fb(-a,d),F(R*d-a,d)):sub(F(R*d+a,d),F(a,d))}},          // −1/3 − 5/3 ／ 7/3 − 1/3
-  a5_fmul:{n:"分母がスパッと消える分数の掛け算",f:g=>{const d=g.n(2,g.k(3,4,5)),a=nzd(g,1,g.k(2,3,4),d),f=F(g.s()*a,d),N=I(g.s()*d*g.n(1,g.k(1,2,2)));
+  a5_fmul:{n:"分母がスパッと消える分数の掛け算",p:"整数と分母で先に約分すると、計算がかんたんになる",f:g=>{const d=g.n(2,g.k(3,4,5)),a=nzd(g,1,g.k(2,3,4),d),f=F(g.s()*a,d),N=I(g.s()*d*g.n(1,g.k(1,2,2)));
     return g.c(2)?mul(f,N):mul(N,f)}},
-  a5_fdiv:{n:"逆数にして約分する分数の割り算",f:g=>{const d=g.n(2,g.k(3,4,5)),a=nzd(g,2,g.k(3,4,4),d);
+  a5_fdiv:{n:"逆数にして約分する分数の割り算",p:"分数で割るのは、ひっくり返した分数（逆数）を掛けるのと同じ",f:g=>{const d=g.n(2,g.k(3,4,5)),a=nzd(g,2,g.k(3,4,4),d);
     if(g.c(2))return div(I(g.s()*a*g.n(1,g.k(1,2,2))),F(g.s()*a,d));   // (−4) ÷ 2/3
     const R=g.s()*(a>3?2:g.n(2,g.k(2,3,3))),f2=Q(g.s()*a,d);  // 分子が12をこえないように
     return div(FQ(QOP["×"](Q(R),f2)),FQ(f2))}},  // (−4/5) ÷ (−2/5)
-  a5_final:{n:"全ワールドのまとめ",f:g=>{const a=g.n(2,g.k(3,4,4)),pw=g.c(2)?W(I(-a),2):U(W(I(a),2)),m=mulS(g);
+  a5_final:{n:"全ワールドのまとめ",p:"順番は、2乗 → 掛け算・割り算 → 足し算・引き算",f:g=>{const a=g.n(2,g.k(3,4,4)),pw=g.c(2)?W(I(-a),2):U(W(I(a),2)),m=mulS(g);
     return g.c(2)?opj(g.op(),pw,m):opj(g.op(),m,pw)}}                  // (−2)² − (−3) × 2
 };
 
@@ -220,13 +220,66 @@ export const WORLDS=[
 export const stageName=(w,s)=>s===3?WORLDS[w].boss[0].n:s===6?WORLDS[w].boss[1].n:WORLDS[w].st[s].n;
 export const stageTopic=(w,s)=>WORLDS[w].st[s].n;
 
+/* ---------- 途中式 ----------
+   計算の順番どおりに1か所ずつ計算して、「その部分 = 結果」を並べる。
+   順番：かっこの中（左から。中にかっこがあればその中から） → 2乗 → 掛け算・割り算（左から） → 足し算・引き算（左から）
+   例：(−2) × 4 + 8 ÷ (−2) → ① (−2) × 4 = −8　② 8 ÷ (−2) = −4　③ −8 + (−4) = −12
+   1つの段は { t: 文字だけの式, h: 画面用のHTML, v: 結果の数 }。最後の段の v が答えになる */
+const isN=x=>x.t==="n";
+const ready=x=>x.t==="b"?isN(x.l)&&isN(x.r):x.t==="w"?isN(x.b):x.t==="u"?isN(x.e)||(x.e.t==="w"&&isN(x.e.b)):false;
+function find(x,ok){if(ok(x))return x;for(const c of kids(x)){const r=find(c,ok);if(r)return r}return null}
+function nextPart(x){
+  const p=find(x,y=>y.t==="p"&&!isN(y.e));
+  if(p)return nextPart(p.e);
+  return find(x,y=>(y.t==="u"||y.t==="w")&&ready(y))||find(x,y=>y.t==="b"&&(y.op==="×"||y.op==="÷")&&ready(y))||find(x,y=>y.t==="b"&&ready(y));
+}
+// 計算した所を数に置きかえる。中身が数だけになったかっこは外す（数の方が必要ならかっこを付けて書く）
+function put(x,part,n){
+  if(x===part)return n;
+  let y;
+  switch(x.t){
+    case "b":y={...x,l:put(x.l,part,n),r:put(x.r,part,n)};break;
+    case "p":y={...x,e:put(x.e,part,n)};if(isN(y.e))return {...y.e,bare:false};break;
+    case "w":y={...x,b:put(x.b,part,n)};break;
+    case "u":y={...x,e:put(x.e,part,n)};break;
+    default:return x;
+  }
+  return y;
+}
+// 計算した結果の数が式の先頭に来たら、マイナスでもかっこを付けない（−8 + (−4)）
+const bareLead=x=>x.t==="b"?{...x,l:bareLead(x.l)}:x.t==="n"&&x.c?{...x,bare:true}:x;
+// 計算の前に書きかえると分かりやすい形：− (−3) → + 3、÷ 2/3 → × 3/2（逆数）
+function rewrite(x){
+  if(x.t!=="b"||!isN(x.r))return null;
+  const r=x.r.v;
+  if(x.op==="−"&&r.n<0)return {...x,op:"+",r:{...FQ(Q(-r.n,r.d)),c:true}};
+  if(x.op==="÷"&&r.d!==1)return {...x,op:"×",r:{...FQ(Q(r.d,r.n)),c:true}};
+  return null;
+}
+const row=(a,b)=>({t:text(a)+" = "+text(b),h:html(a)+'<span class="tk"> = </span>'+html(b)});
+export function steps(ast){
+  const out=[];let x=ast;
+  for(let i=0;i<20&&!isN(x);i++){
+    let part=nextPart(x);
+    const v=ev(part),w=rewrite(part);
+    if(w){out.push({...row(bareLead(part),bareLead(w)),v:v.n/v.d});x=put(x,part,w);part=w}
+    out.push({...row(bareLead(part),{...FQ(v),bare:true}),v:v.n/v.d});
+    x=put(x,part,{...FQ(v),c:true});
+  }
+  return out;
+}
+// 「ここがポイント」の一言（型ごとに決めてある）
+export const pointFor=q=>T[q.tpl].p;
+// コース（学習の記録に使う）。初級 = World 1〜2、中級 = World 3〜4、上級 = World 5
+export const courseOf=w=>w<2?"初級":w<4?"中級":"上級";
+
 // 1問つくる。答えが整数でなかったり、出たことのある式なら作り直す
 // replay: 弱体化のとき、元の問題の選び方（ch）をなぞる
 export function build(tpl,L,replay,rand=Math.random){
   const g=Gen(L,replay,rand),raw=T[tpl].f(g),v=ev(raw);
   if(v.d!==1||Math.abs(v.n)>9999)return null;
   const ast=norm(raw);
-  return{tpl,L,ch:g.ch,ast,text:text(ast),ans:v.n,weak:!!replay};
+  return{tpl,L,ch:g.ch,ast,text:text(ast),ans:v.n,weak:!!replay,steps:steps(ast)};
 }
 export function makeQ(tpls,L,seen,rand=Math.random){
   for(let i=0;i<80;i++){

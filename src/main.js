@@ -1,14 +1,14 @@
 /* Dopa-Math 画面の制御と入力：プレイ画面（出題・制限時間・ヒント・弱体化・演出・回答の判定・テンキー・ステージの開始と結果）、
    遊ぶ人（ニックネーム）と記録の読み込み、起動（boot） */
-import { $, APP, BASE_DMG, BOSS_HP, DAILY, HEARTS, LIMIT, NORMAL_N, QUICK, STAR2, STAR3, T, TIERS, WEAK, WORLDS, chunk, clashes, hintFor, html, makeQ, rnd, setApp, stageName, stageTopic, weaken } from "./app.js";
+import { $, APP, BASE_DMG, BOSS_HP, DAILY, LIMIT, MISS2, MISS3, NORMAL_N, QUICK, T, TIERS, WEAK, WORLDS, chunk, clashes, courseOf, hintFor, html, makeQ, pointFor, rnd, setApp, stageName, stageTopic, weaken } from "./app.js";
 import { SKINS, applySkin, drawFloats, dur, goMap, opening, rankOf, screen, setMapW, skinsOpen, streak, unlocked, when, xpOf } from "./screens.js";
 import { applyCalm, calm, careNote, mayStart, playEnd, playStart } from "./parent.js";
 import { audio, bgmStart, bgmStop, setMuted, sfxCrit, sfxHint, sfxNg, sfxOk, sfxWin, tone } from "./audio.js";
 import { haptic, shareOut } from "./device.js";
 import { Store, cloud, startStorage } from "./storage.js";
-import { addResult, loadStats, saveStats } from "./learner.js";
+import { addDay, addResult, dayOf, loadDays, loadStats, report, saveDays, saveStats } from "./learner.js";
 export let runId=0,sw=0,ss=0,kind,stg,qn,pts,seen,q,typed="",t0=0,tSum=0,score,combo,maxCombo,done,okN,misses,fever,busy,running=false,
-    weakLeft,hlOn,tRaf,tplMiss,hp,hpMax,hearts;
+    weakLeft,hlOn,tRaf,tplMiss,hp,hpMax;
 
 /* ---------- 出題 ---------- */
 export const sid=(w,s)=>`${w+1}-${s+1}`;
@@ -67,7 +67,7 @@ export const sr=t=>{$("#sr").textContent=t};
 // 答えの行の頭。ふつうは「= 」。穴うめの問題では問題の側で q.lead を決める
 export function draw(){$("#eqR").innerHTML=(q.lead??"= ")+(typed?show(typed):`<span class="ph">?</span>`)}
 
-/* ---------- 制限時間：3秒でヒント、時間切れでハートが減って次の問題へ ---------- */
+/* ---------- 制限時間：3秒でヒント、時間切れで解説を出す（解説を出している間は時間が止まる） ---------- */
 export function tick(){
   if(!running)return;
   tRaf=requestAnimationFrame(tick);
@@ -148,8 +148,8 @@ export let foe=null,sayT;
 export const SAY={
   hurt:["ぴえん🥺","計算はやすぎ…！","ちょ、待って😵","いたっ💦","それ反則でしょ…"],
   crit:["クリティカルはずるい😭","FEVERやめて〜🔥","まぶしっ…！✨"],
-  taunt:["ざんね〜ん😜","そこ間違えるんだ〜？","ふふん、効いてないよ"],
-  idle:"あれ〜？手が止まってるよ？😏",lose:"覚えてなさいよ〜😭",win:"勝っちゃった〜✌️"
+  oops:["おしい〜！","ドンマイ、次いこ！","途中式を見たら、次は負けないかも…😳"],
+  idle:"あれ〜？手が止まってるよ？😏",lose:"覚えてなさいよ〜😭"
 };
 export const pick1=a=>a[rnd(0,a.length-1)];
 export function say(t,ms=1700){const e=$("#say");e.textContent=t;fx(e,"on");clearTimeout(sayT);sayT=setTimeout(()=>e.classList.remove("on"),ms)}
@@ -161,10 +161,8 @@ export function hud(){
   $("#cb").textContent=combo>1?combo+" COMBO":"";
   document.body.classList.toggle("fever",fever>0);
   $("#fev").hidden=!(fever>0);
-  const h="❤️".repeat(hearts)+"🤍".repeat(HEARTS-hearts),hl=`ハート のこり${hearts}こ（${HEARTS}こ中）`;
-  $("#heartsP").setAttribute("aria-label",hl);$("#hearts").setAttribute("aria-label",hl);
-  if(kind==="normal"){$("#pBar").style.width=done/NORMAL_N*100+"%";$("#pTxt").textContent=`${done} / ${NORMAL_N}`;$("#heartsP").textContent=h}
-  else{$("#bHp").style.width=Math.max(0,hp/hpMax*100)+"%";$("#hearts").textContent=h}
+  if(kind==="normal"){$("#pBar").style.width=done/NORMAL_N*100+"%";$("#pTxt").textContent=`${done} / ${NORMAL_N}`}
+  else $("#bHp").style.width=Math.max(0,hp/hpMax*100)+"%";
   drawOya("P");
 }
 
@@ -213,33 +211,41 @@ export function correct(){
   hud();
   later(()=>{if(kind==="normal"&&done>=NORMAL_N){finish("clear");return}nextQ();busy=false},100);
 }
-// まちがい・時間切れの共通処理。ハートが1つ減ってコンボが切れる。ボス戦で0になったら負け
-export function hurt(){
+/* ---------- まちがえたとき・時間切れ ----------
+   責めない。ハートは減らさない（終わるのはコンボと FEVER だけ）。
+   下からせり上がるシートに、正解の式と途中式を出す。自動では閉じず、「次へ」で次の問題へ進む（その間、時間は止まる） */
+export function oops(){
   misses++;learn(false);tplMiss[q.tpl]=(tplMiss[q.tpl]||0)+1;
-  combo=0;fever=0;hearts=Math.max(0,hearts-1);sfxNg();
+  combo=0;fever=0;sfxNg();
   card.classList.remove("hit");card.classList.add("miss");
   fx($("#stage"),"shake");haptic("ng");
-  if(kind!=="normal"){fx($("#bEmo"),"atk");fx($("#flash"),"go");say(hearts>0?pick1(SAY.taunt):SAY.win)}
+  if(kind!=="normal"){fx($("#bEmo"),"atk");say(pick1(SAY.oops))}
   hud();
-  if(kind!=="normal"&&hearts<=0){later(()=>finish("lose"),700);return true}
-  return false;
 }
-export function miss(){
-  busy=true;
-  if(hurt())return;
-  // まちがえた最後の1文字だけ消す。合っていた所（−1 など）は残して、そこから打ち直せる
-  typed=typed.slice(0,-1);
-  sr("ちがうよ。"+(typed?"いまは "+spoken(show(typed))+"。":"")+"もう一度");
-  // 答えは見せない。時間内なら同じ問題にもう一度チャレンジ
-  later(()=>{draw();card.classList.remove("miss");busy=false},350);
+export function miss(){busy=true;oops();explain("miss")}
+export function timeUp(){busy=true;oops();explain("time")}
+const ROUND="①②③④⑤⑥⑦⑧⑨⑩";
+export function explain(why){
+  const x=$("#xp"),ans=show(String(q.ans));
+  $("#xpH").textContent=why==="time"?"じっくり考えたね！":"おしい！";
+  $("#xpSub").textContent=why==="time"?"答えと途中式を、いっしょに見てみよう":"あと少し！ 途中式をいっしょに見てみよう";
+  // 正解の式。穴うめ（ドパマス＋）は、式の下に「□ = 答え」
+  $("#xpQ").innerHTML=q.lead?`<div>${html(q.ast)}</div><div>${q.lead}<b class="xpa">${ans}</b></div>`:`${html(q.ast)}<span class="tk"> = </span><b class="xpa">${ans}</b>`;
+  $("#xpSt").innerHTML=(q.steps||[]).map((s,i)=>`<li><span class="xpn" aria-hidden="true">${ROUND[i]||i+1}</span><span class="xpe">${s.h}</span></li>`).join("");
+  $("#xpPt").textContent=pointFor(q)||"";
+  x.hidden=false;x.scrollTop=0;
+  sr(`${$("#xpH").textContent} 正解は ${spoken(q.text)}${q.lead?"、しかくに入る数は ":" イコール "}${spoken(ans)}。`+(q.steps||[]).map((s,i)=>`${i+1}。${spoken(s.t)}`).join("。")+`。ここがポイント。${pointFor(q)||""}`);
+  $("#xpNext").focus({preventScroll:true});
 }
-export function timeUp(){
-  busy=true;
-  if(hurt())return;
-  pop("⏰ 時間切れ！");
-  $("#eqR").className="rev";$("#eqR").textContent="答えは "+show(String(q.ans));sr("時間切れ。答えは "+spoken(show(String(q.ans))));done++;
-  later(()=>{if(kind==="normal"&&done>=NORMAL_N){finish("clear");return}nextQ();busy=false},1100);
+export function closeXp(){$("#xp").hidden=true}
+// 「次へ」：解説を閉じて次の問題へ（12問終わったらクリア）
+export function xpNext(){
+  if($("#xp").hidden||!running)return;
+  closeXp();done++;card.classList.remove("miss");
+  if(kind==="normal"&&done>=NORMAL_N){finish("clear");return}
+  nextQ();busy=false;
 }
+$("#xpNext").onclick=()=>{audio();xpNext()};
 
 /* ---------- テンキー ---------- */
 export const KP=["💗","✨","⭐","🩷","💫"];
@@ -265,6 +271,7 @@ $("#pad").addEventListener("click",e=>{
 document.addEventListener("gesturestart",e=>{if(running)e.preventDefault()});
 document.addEventListener("keydown",e=>{
   if(!running)return;
+  if(!$("#xp").hidden){if(e.key==="Enter"||e.key===" "){e.preventDefault();xpNext()}return}  // 解説を出している間は「次へ」だけ
   if(/^[0-9]$/.test(e.key))press(e.key);
   else if(e.key==="-")press("-");
   else if(["Backspace","Delete","Escape","c","C"].includes(e.key))press("C");
@@ -277,7 +284,7 @@ export function startStage(w,s){
   runId++;sw=w;ss=s;kind=s===3?"mid":s===6?"big":"normal";stg=WORLDS[w].st[s];qn=0;
   audio();
   seen=new Set();tplMiss={};
-  score=0;pts=0;tSum=0;combo=0;maxCombo=0;done=0;okN=0;misses=0;fever=0;busy=false;running=true;weakLeft=WEAK;hearts=HEARTS;
+  score=0;pts=0;tSum=0;combo=0;maxCombo=0;done=0;okN=0;misses=0;fever=0;busy=false;running=true;weakLeft=WEAK;closeXp();
   $("#stg").textContent=sid(w,s);
   $("#prog").hidden=kind!=="normal";$("#boss").hidden=kind==="normal";
   if(kind!=="normal"){
@@ -300,11 +307,11 @@ export function soundTip(){
   setTimeout(()=>{e.hidden=true},7000);
 }
 $("#sndTip").onclick=()=>{$("#sndTip").hidden=true};
-export function starsOf(clear){return clear?hearts>=STAR3?3:hearts>=STAR2?2:1:0}
+export function starsOf(clear){return clear?misses<=MISS3?3:misses<=MISS2?2:1:0}
 export const nextOf=(w,s)=>s<6?[w,s+1]:w<WORLDS.length-1?[w+1,0]:null;
 export let last;
 export function finish(how){
-  running=false;busy=false;bgmStop();cancelAnimationFrame(tRaf);document.body.classList.remove("fever");
+  running=false;busy=false;bgmStop();cancelAnimationFrame(tRaf);document.body.classList.remove("fever");closeXp();
   const play=playEnd();  // このステージで遊んだ時間（秒）
   if(how==="quit"&&done===0&&okN===0){goMap();return}
   const clear=how==="clear",stars=starsOf(clear),id=sid(sw,ss);
@@ -315,7 +322,7 @@ export function finish(how){
   if(clear&&stars>(myProg[id]||0)){myProg[id]=stars;cloud.saveProg(id,stars).catch(e=>console.error(e))}
   const fresh=skinsOpen().filter(k=>!had.includes(k));
   last={clear,id,w:sw,s:ss};
-  $("#rH").textContent=clear?(kind==="normal"?"STAGE CLEAR!":"BOSS撃破！"):how==="lose"?"GAME OVER":"おつかれ！";
+  $("#rH").textContent=clear?(kind==="normal"?"STAGE CLEAR!":"BOSS撃破！"):"おつかれ！";
   $("#rH").className=clear?"win":"";
   const avg=okN?tSum/okN:0;
   $("#cStage").textContent=`STAGE ${id}　${stageName(sw,ss)}`;$("#cDate").textContent=when(Date.now()).split(" ")[0];
@@ -331,15 +338,16 @@ export function finish(how){
   $("#rM").textContent=p>=100?"🎁 ごほうびゲージ 100%！今日の目標クリア🎉":`🎁 ごほうびゲージ ${p}%`;$("#rB").style.width=p+"%";
   const w=Object.keys(tplMiss).sort((a,b)=>tplMiss[b]-tplMiss[a])[0];
   const gate=clear&&kind==="normal"&&stars<2;
-  $("#rW").textContent=how==="lose"?"🧪 弱体化を使えば、数字が小さくなってボスに挑みやすくなるよ":gate?`❤️を${STAR2}つ以上残して★2を取ると、次のステージが開くよ！`:w?`次に伸ばせるのは「${T[w].n}」（ミス${tplMiss[w]}回）。手が止まると最初に計算する所が光るよ`:"ノーミス！天才すぎ✨";
+  $("#rW").textContent=gate?`★2（まちがい${MISS2}回まで）を取ると、次のステージが開くよ！ 途中式を思い出して、もう一回いってみよう`:w?`次に伸ばせるのは「${T[w].n}」（おしかったのは${tplMiss[w]}回）。手が止まると最初に計算する所が光るよ`:"全問正解！天才すぎ✨";
   const nx=nextOf(sw,ss);$("#nextSt").hidden=!(nx&&unlocked(...nx));
-  // 負けたときや★1のときは「リトライ」を大きく出す
-  const retry=how==="lose"||gate;
+  // ★1のときは「リトライ」を大きく出す
+  const retry=gate;
   $("#again").className=retry?"cta":"cta alt";$("#again").textContent=retry?"🔁 リトライ":"もう一回";
   // 遊びすぎ対策のひとこと（js/parent.js）。「遊べないようにする」設定なら、次のステージともう一回を出さない
   const care=careNote();$("#rCare").hidden=!care;$("#rCare").textContent=care?care.t:"";
   $("#again").hidden=!!care?.stop;if(care?.stop)$("#nextSt").hidden=true;
   if(fresh.length)$("#rR").textContent+=`　🎨 着せ替え「${SKINS[fresh[0]].n}」が解放されたよ！`;
+  drawDay();
   if(clear)sfxWin();
   screen("res");
 }
@@ -371,10 +379,10 @@ export let me=null,myRecs=[],myProg={},myXp=0,loadP=null,stats={};
 // 新しい人に切り替わったら記録を読み込む。同じ人なら読み込み中の約束を返す
 export function setUser(u){
   if(u&&me&&u.id===me.id){if(u.name)me.name=u.name;return loadP}
-  me=u;myRecs=[];myXp=0;myProg={};stats={};
+  me=u;myRecs=[];myXp=0;myProg={};stats={};days=[];
   loadP=u?Promise.all([cloud.listRecords(),cloud.getProfile()]).then(([l,p])=>{
     if(me!==u)return;
-    myRecs=l;myProg=p.prog||{};stats=loadStats(statsKey());
+    myRecs=l;myProg=p.prog||{};stats=loadStats(statsKey());days=loadDays(daysKey());
     // XPを持っていない人は、今までの記録から計算して保存しておく
     let x=p.xp;if(x==null){x=l.reduce((t,r)=>t+xpOf(r),0);cloud.setXp(x).catch(e=>console.error(e))}
     myXp=x;
@@ -385,7 +393,27 @@ export function setUser(u){
 }
 // スキル（問題の型）ごとの正答率を記録する（src/learner.js）。今はまだ難しさは変えない
 export const statsKey=()=>APP.key+"-learner:"+(me?me.id:"");
-export function learn(ok){if(!me||!q)return;stats=addResult(stats,q.tpl,ok);saveStats(statsKey(),stats)}
+export function learn(ok){if(!me||!q)return;stats=addResult(stats,q.tpl,ok);saveStats(statsKey(),stats);
+  days=addDay(days,dayOf(),courseOf(sw),q.tpl,ok);saveDays(daysKey(),days)}
+/* 日別の学習記録（日付・コース・問題数・正解数・スキル別の出題数と正答数。src/learner.js）と、結果画面の「今日の学習レポート」 */
+export let days=[];
+export const daysKey=()=>APP.key+"-daily:"+(me?me.id:"");
+const pc=v=>Math.round(v*100)+"%";
+export function drawDay(){
+  const r=report(days,dayOf()),line=(id,t)=>{$(id).textContent=t};
+  line("#dayN",r.n?`今日は ${r.n}問 にチャレンジ。正解率 ${pc(r.acc)}`:"今日の記録はまだないよ");
+  $("#dayUp").innerHTML="";$("#dayLow").innerHTML="";
+  const li=(id,t)=>{const e=document.createElement("li");e.textContent=t;$(id).appendChild(e)};
+  if(r.up.length)r.up.forEach(x=>li("#dayUp",`「${T[x.skill].n}」 ${x.pre==null?`今日 ${x.ok}/${x.n}問 正解！`:`${pc(x.pre)} → ${pc(x.acc)} にアップ！`}`));
+  else li("#dayUp",r.n?"たくさん解くと、ここに出てくるよ":"これから見つけよう！");
+  if(r.low.length)r.low.forEach(x=>li("#dayLow",`「${T[x.skill].n}」 今日 ${x.ok}/${x.n}問。途中式を思い出して、もう一回やってみよう`));
+  else li("#dayLow",r.n?"なし！ この調子✨":"これから見つけよう！");
+}
+// 記録を消す：日別の学習記録と、スキルごとの正答率だけ（星・ランク・着せ替えは残す）
+$("#dayDel").onclick=()=>{
+  if(!confirm("今日の学習レポートの元になる記録（日別の記録と、スキルごとの正解の記録）をすべて消します。星・ランク・着せ替えは消えません。消してもいい？"))return;
+  Store.remove(daysKey());Store.remove(statsKey());days=[];stats={};drawDay();sr("記録を消しました");
+};
 
 export function saveRec(r){
   myRecs.unshift(r);

@@ -21,17 +21,20 @@ exports.tests = [
     assert.match(await t.page.textContent("#sr"), /^問題。/);
     const wrong = await t.ev(() => String(q.ans).startsWith("9") ? "8" : "9");
     await t.ev(k => press(k), wrong);
-    assert.match(await t.page.textContent("#sr"), /^ちがうよ。/);
+    assert.match(await t.page.textContent("#sr"), /^おしい！ 正解は .+ここがポイント/);
     await t.page.waitForTimeout(400);
+    await t.page.click("#xpNext"); await t.page.waitForTimeout(200);
     const a = await t.ev(() => String(q.ans));
     for (const c of a) await t.ev(k => press(k), c);
     assert.match(await t.page.textContent("#sr"), /正解|^問題。/);
   }},
-  { name: "ハートとごほうびゲージに読み上げ用の名前と値がある", fn: async t => {
+  { name: "ごほうびゲージに読み上げ用の名前と値がある。解説シートはダイアログとして名前が付いている", fn: async t => {
     await start(t);
-    assert.strictEqual(await t.page.getAttribute("#heartsP", "aria-label"), "ハート のこり7こ（7こ中）");
     await t.solve();
     assert.match(await t.page.getAttribute("#oyaP", "aria-valuenow"), /^\d+$/);
+    await t.wrong(); await t.page.waitForTimeout(300);
+    assert.strictEqual(await t.page.getAttribute("#xp", "role"), "dialog");
+    assert.strictEqual(await t.ev(() => $("#" + $("#xp").getAttribute("aria-labelledby")).textContent), "おしい！");
   }},
   { name: "テンキーは click だけでも打てる（VoiceOver のダブルタップ）。指で押したときは二重にならない", fn: async t => {
     await start(t);

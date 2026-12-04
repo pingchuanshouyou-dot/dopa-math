@@ -109,10 +109,10 @@ body.fever #cb{color:#fff}
 #eq{text-align:center;font-weight:900;line-height:1.2;padding:22px 12px 0;width:100%}
 /* 式は1行で出す。長い式は、はみ出さない大きさまで文字を自動で小さくする（src/main.js の fitEq） */
 #eqQ{font-size:clamp(30px,9vw,44px);font-variant-numeric:tabular-nums;margin-bottom:8px;white-space:nowrap}
-#eqQ .op{margin:0 .2em}
-#eqQ sup{font-size:.55em}
-#eqQ .fr{display:inline-flex;flex-direction:column;vertical-align:middle;font-size:.66em;line-height:1.08;text-align:center;margin:0 .06em}
-#eqQ .fr span:first-child{border-bottom:.09em solid currentColor;padding:0 .12em}
+#eqQ .op,.xp .op{margin:0 .2em}
+#eqQ sup,.xp sup{font-size:.55em}
+#eqQ .fr,.xp .fr{display:inline-flex;flex-direction:column;vertical-align:middle;font-size:.66em;line-height:1.08;text-align:center;margin:0 .06em}
+#eqQ .fr span:first-child,.xp .fr span:first-child{border-bottom:.09em solid currentColor;padding:0 .12em}
 #eqQ .tk{transition:opacity .35s,color .35s,text-shadow .35s}
 #eqQ.dim .tk{opacity:.22}
 #eqQ.dim .hl .tk{opacity:1;color:#ff2d8f;text-shadow:0 0 6px #ff2d8f,0 0 18px #ff7ac0}
@@ -156,7 +156,7 @@ footer{display:flex;flex-direction:column;align-items:center;margin-top:12px}
 body.calm.fever{animation:none;background:linear-gradient(160deg,var(--bg1),var(--bg2))}
 body.calm.fever #cb{color:var(--pink)}
 .calm #fev{animation:none;color:var(--pink);text-shadow:none}
-.calm .shake,.calm .card.okb,.calm .bigshake,.calm #flash.go,.calm .bemo{animation:none}
+.calm .xp,.calm .shake,.calm .card.okb,.calm .bigshake,.calm #flash.go,.calm .bemo{animation:none}
 .calm .kp{display:none}
 @keyframes sh{20%{transform:translateX(-12px)}40%{transform:translateX(12px)}60%{transform:translateX(-8px)}80%{transform:translateX(8px)}}
 /* プレイ以外の画面：オープニング・ログイン・マップ・メニュー・記録・結果・着せ替え。最後の「動きを減らす」設定はほかの全部より後に置く */
@@ -214,6 +214,35 @@ body.calm.fever #cb{color:var(--pink)}
 .sheet .bemo{font-size:56px}
 .sheet p{font-size:14px}
 .sheet .cta{width:100%;max-width:320px;margin-top:6px}
+/* まちがえたとき・時間切れの解説（下からせり上がるシート）。「次へ」を押すまで閉じない */
+.xp{position:fixed;left:0;right:0;bottom:0;z-index:8;margin:0 auto;width:100%;max-width:560px;max-height:min(88dvh,680px);overflow-y:auto;overscroll-behavior:contain;
+  background:var(--card);color:var(--text);border-radius:28px 28px 0 0;box-shadow:0 -10px 40px rgba(40,10,80,.35);
+  padding:18px calc(20px + env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px));
+  display:flex;flex-direction:column;gap:10px;text-align:left;animation:xpup .28s cubic-bezier(.2,1.1,.4,1) both;touch-action:pan-y}
+.xp[hidden]{display:none}
+@keyframes xpup{from{transform:translateY(100%)}to{transform:none}}
+.xp h2{margin:0;font-size:26px;font-weight:900;color:var(--pink)}
+.xpsub{margin:-6px 0 0;font-size:14px;color:var(--sub);font-weight:700}
+.xpq{font-size:clamp(20px,6.4vw,28px);font-weight:900;line-height:1.5;background:var(--bg1);border-radius:16px;padding:10px 14px;overflow-wrap:anywhere}
+.xpa{color:var(--ok);font-weight:900}
+.xpst{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.xpst li{display:flex;align-items:baseline;gap:8px;font-size:clamp(17px,5.2vw,22px);font-weight:800;line-height:1.45}
+.xpn{flex:none;color:var(--pink);font-weight:900}
+.xpe{min-width:0;overflow-wrap:anywhere}
+.xppt{margin:2px 0 0;background:color-mix(in srgb,var(--gold) 18%,var(--card));border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.55;font-weight:700}
+.xppt b{display:block;color:var(--text);font-size:14px}
+.xp .cta{align-self:center;width:100%;max-width:320px;margin-top:4px;position:sticky;bottom:0;flex:none}  /* 長いときも「次へ」はいつも見える */
+@media (max-height:640px){.xp{gap:7px;padding-top:14px}.xp h2{font-size:22px}.xpq{font-size:19px;padding:8px 12px}.xpst li{font-size:16px}.xppt{font-size:13px;padding:8px 10px}.xp .cta{padding:12px 30px;font-size:19px}}
+/* 結果画面の「今日の学習レポート」。長くなったら結果画面ごとスクロールする（短いときは今までどおり真ん中） */
+#res{justify-content:flex-start;overflow-y:auto}
+#res>:first-child{margin-top:auto}
+#day{order:3;margin-bottom:auto;width:100%;max-width:360px;background:var(--card);border-radius:18px;padding:14px 16px;text-align:left;color:var(--text)}
+#day h2{margin:0 0 4px;font-size:18px}
+#day h3{margin:10px 0 2px;font-size:14px;color:var(--sub)}
+#day p{max-width:none;color:var(--text);font-weight:700}
+#day ul{margin:0;padding-left:1.2em;line-height:1.55;font-size:14px;font-weight:700}
+#day .daynote{margin-top:10px;font-size:12px;color:var(--sub);font-weight:400}
+.daydel{margin-top:8px;border:0;background:none;color:var(--sub);font:inherit;font-size:14px;font-weight:800;text-decoration:underline;padding:8px 4px;cursor:pointer}
 /* 名前メニューとランク */
 #who small{margin-left:6px;font-size:12px;color:#fff;background:var(--pink);border-radius:99px;padding:2px 8px}
 .umenu{position:absolute;top:calc(64px + env(safe-area-inset-top,0px));left:16px;z-index:4;width:min(300px,calc(100% - 32px));background:var(--card);border-radius:22px;padding:16px;box-shadow:0 14px 40px rgba(80,30,140,.3);text-align:left;animation:up .18s both}
@@ -301,4 +330,4 @@ body.calm.fever #cb{color:var(--pink)}
 .oshis{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:340px}
 .oshis button{width:34px;height:34px;border-radius:50%;border:3px solid #fff;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .oshis button.sel{outline:3px solid var(--text)}
-@media (prefers-reduced-motion:reduce){body.fever,#fev,.fl,.logo,#open .tag,.opbtns,.node.now,.bigshake,.shake,.card.okb,.cert,.cin::after,.key.on,.kp,.bemo{animation:none}}
+@media (prefers-reduced-motion:reduce){.xp,body.fever,#fev,.fl,.logo,#open .tag,.opbtns,.node.now,.bigshake,.shake,.card.okb,.cert,.cin::after,.key.on,.kp,.bemo{animation:none}}

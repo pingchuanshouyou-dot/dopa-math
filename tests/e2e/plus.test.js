@@ -14,7 +14,8 @@ exports.tests = [
     assert.strictEqual(await t.ev(() => myProg["1-1"]), 3);
     const keys = await t.ev(() => Object.keys(localStorage));
     assert.ok(keys.includes("dopamathplus-local-users") && !keys.includes("dopamath-local-users"), keys.join(","));
-    assert.match(await t.ev(() => shareText()), /^【Dopa-Math＋ 学習報告】/);
+    assert.match(await t.ev(() => payload().text), /^今日はドパマス＋で12問、正解率100％。最大12コンボ！$/);
+    assert.match(await t.ev(() => payload().url), /\/plus\/$/);
     assert.strictEqual(await t.page.textContent("#cTitle"), "積分デビュー🐣");
   }},
   { name: "まちがえると、積分の途中式と「□ = 答え」が出て、記録のコースは「積分」", fn: async t => {

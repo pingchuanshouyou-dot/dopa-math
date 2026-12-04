@@ -1,11 +1,12 @@
 /* Dopa-Math 画面の制御と入力：プレイ画面（出題・制限時間・ヒント・弱体化・演出・回答の判定・テンキー・ステージの開始と結果）、
    遊ぶ人（ニックネーム）と記録の読み込み、起動（boot） */
-import { $, APP, BASE_DMG, css, BOSS_HP, DAILY, LIMIT, MISS2, MISS3, NORMAL_N, QUICK, T, TIERS, WEAK, WORLDS, chunk, clashes, courseOf, hintFor, html, makeQ, pointFor, rnd, setApp, stageName, stageTopic, weaken } from "./app.js";
+import { $, APP, BASE_DMG, css, BOSS_HP, DAILY, LIMIT, MISS2, MISS3, NORMAL_N, QUICK, T, TIERS, WEAK, WORLDS, chunk, clashes, courseOf, hintFor, html, makeQ, pointFor, rnd, setApp, stageName, weaken } from "./app.js";
 import { SKINS, applySkin, drawFloats, dur, goMap, opening, rankOf, screen, setMapW, skinsOpen, streak, unlocked, when, xpOf } from "./screens.js";
 import { applyCalm, breakDue, calm, careNote, mayStart, playEnd, playStart, showBreak } from "./parent.js";
 import { audio, bgmStart, bgmStop, setMuted, sfxCrit, sfxHint, sfxNg, sfxOk, sfxWin, tone } from "./audio.js";
-import { haptic, shareOut } from "./device.js";
+import { haptic } from "./device.js";
 import { initPwa } from "./pwa.js";
+import { initShare, openShare } from "./share.js";
 import { Store, cloud, startStorage } from "./storage.js";
 import { addDay, addResult, dayOf, loadDays, loadStats, report, saveDays, saveStats } from "./learner.js";
 export let runId=0,sw=0,ss=0,kind,stg,qn,pts,seen,q,typed="",t0=0,tSum=0,score,combo,maxCombo,done,okN,misses,fever,busy,running=false,
@@ -359,21 +360,13 @@ export function finish(how){
   if(clear)sfxWin();
   screen("res");
 }
-// 親に送って本当に通じる、まじめな学習報告の文面
 // 反射神経ランク：正解までの平均時間が、そのワールドの制限時間の何割か
 export function reflex(avg){
   const r=avg/LIMIT[sw];
   return r<=.15?"SSS（神✨）":r<=.25?"SS（えぐい🔥）":r<=.4?"S（優勝🏆）":r<=.6?"A（いい感じ💕）":"B（のびしろ🌱）";
 }
-export function shareText(){
-  const l=todays(),n=l.reduce((t,r)=>t+r.n,0),ok=l.reduce((t,r)=>t+r.ok,0),ms=l.reduce((t,r)=>t+(r.miss??r.n-r.ok),0);
-  const acc=ok+ms?Math.round(ok/(ok+ms)*100):0,{id,clear,w,s}=last;
-  return `【${APP.name} 学習報告】\n本日のトレーニング（${n}問・正解率${acc}%）を完了しました💮\n学習内容：ステージ${id}「${stageTopic(w,s)}」${clear?"クリア":"に取り組みました"}`+(oyaPct()>=100?"\n本日の目標を達成しました✅":"");
-}
-$("#share").onclick=async()=>{
-  const t=shareText();
-  await shareOut(t,"学習レポートを送る");
-};
+// 今日の学習レポート（保護者に見せる文面と送り方は src/share.js）。結果画面とトップのボタンから開く
+$("#share").onclick=()=>openShare();
 $("#again").onclick=()=>startStage(last.w,last.s);
 $("#nextSt").onclick=()=>{const nx=nextOf(last.w,last.s);if(nx){setMapW(nx[0]);startStage(nx[0],nx[1])}};
 $("#toMap").onclick=()=>goMap();
@@ -454,6 +447,7 @@ $("#authF").onsubmit=async e=>{
 $("#goReg").onclick=()=>openAuth("start");
 $("#authBack").onclick=()=>authMode==="rename"?goMap():screen("open");
 $("#goPlay").onclick=()=>{audio();goMap()};
+$("#goRep").onclick=()=>openShare();
 $("#mOut").onclick=()=>openAuth("rename");
 
 /* ---------- 起動 ----------
@@ -461,6 +455,7 @@ $("#mOut").onclick=()=>openAuth("rename");
 export async function boot(config,problems){
   setApp(config,problems);
   applyCalm();drawFloats();
+  initShare(todays);
   await setUser(await startStorage());
   initPwa({busy:()=>running});  // ホーム画面に追加・オフライン・更新のお知らせ（src/pwa.js）
 }

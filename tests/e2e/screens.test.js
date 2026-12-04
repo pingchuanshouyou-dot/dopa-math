@@ -1,5 +1,6 @@
 // マップ・結果・記録・着せ替え・連続記録・ランク・学習レポートの文面
 const assert = require("assert");
+const BANNED = require("../banned-words.cjs");
 
 async function clear11(t) {
   await t.register("まひろ");
@@ -23,15 +24,15 @@ exports.tests = [
     assert.match(await t.page.textContent("#rM"), /\d+%$/);
     await t.page.click("#toMap");
     assert.match(await t.page.textContent("#oyaTxtM"), /^\d+%$/);
-    // ストアのスクショに写るので、他社のサービス名や「親を黙らせる」系の言葉は画面のどこにも出さない
+    // ストアのスクショに写るので、他社のサービス名や、出してはいけない言葉（tests/banned-words.cjs）は画面のどこにも出さない
     const all = await t.ev(() => document.body.innerText);
-    assert.ok(!/TikTok|親黙らせ|黙らせ/.test(all), "画面に出してはいけない言葉がある");
+    assert.deepStrictEqual(BANNED.filter(w => all.includes(w)), [], "画面に出してはいけない言葉がある");
     assert.match(await t.page.textContent("#share"), /学習レポート/);
   }},
-  { name: "学習レポートの文面は保護者向けのまじめな報告", fn: async t => {
+  { name: "学習レポートの文面は保護者に見せる短い報告", fn: async t => {
     await clear11(t);
-    const s = await t.ev(() => shareText());
-    assert.match(s, /^【Dopa-Math 学習報告】\n本日のトレーニング（12問・正解率100%）を完了しました💮/);
+    const p = await t.ev(() => payload());
+    assert.strictEqual(p.text, "今日はドパマスで12問、正解率100％。最大12コンボ！");
   }},
   { name: "記録画面に遊んだステージが出る", fn: async t => {
     await clear11(t);

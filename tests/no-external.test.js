@@ -8,7 +8,7 @@ import { build } from "vite";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { CSP } from "../vite.config.mjs";
+import { CSP, SITE } from "../vite.config.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const OUT = fs.mkdtempSync(path.join(os.tmpdir(), "dopamath-build-"));
@@ -16,8 +16,9 @@ const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDi
 const text = f => /\.(html|js|mjs|css|json|webmanifest|svg|txt)$/.test(f);
 const rel = f => path.relative(ROOT, f).startsWith("..") ? path.relative(OUT, f) : path.relative(ROOT, f);
 
-// 外へ出てもよい URL（押したときにページを移るリンクだけ）
-const ALLOW = [/^https:\/\/line\.me\/R\/msg\/text\/\?$/];
+// 外へ出てもよい URL（押したときにページを移るリンクだけ）と、このアプリの公開ページ（OGP・学習レポートに付けるリンク。読み込みはしない）
+const esc = s => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+const ALLOW = [/^https:\/\/line\.me\/R\/msg\/text\/\?$/, new RegExp("^" + esc(SITE) + "(plus/)?(ogp\\.png)?$")];
 // 外のドメインらしきもの：http(s)://… と //example.com/… の形
 const URLS = /\b(?:https?:)?\/\/(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?[^\s"'`)<>]*/gi;
 // ブラウザの中で使えるリンクの書き方（名前空間）で、通信しないもの
@@ -108,6 +109,32 @@ describe("外と通信しない", () => {
   test("src の JS で、innerHTML に style 属性を書いていない（CSP で止められるので data-css を使う）", () => {
     const bad = walk(path.join(ROOT, "src")).filter(f => f.endsWith(".js")).filter(f => /\sstyle="/.test(strip(fs.readFileSync(f, "utf8"), f))).map(rel);
     expect(bad).toEqual([]);
+  });
+});
+
+describe("リンクのプレビュー（OGP・X のカード）", () => {
+  const meta = (h, k) => (h.match(new RegExp(`<meta (?:property|name)="${k}" content="([^"]*)">`)) || [])[1];
+  const png = f => { const b = fs.readFileSync(f); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+  test("公開ページの URL は https:// で始まり / で終わる", () => {
+    expect(SITE).toMatch(/^https:\/\/[^\s?#]+\/$/);
+  });
+  for (const [page, dir, name] of [["index.html", "", "ドパマス"], ["plus/index.html", "plus/", "ドパマス＋"]]) test(`${page}：タイトル・説明・画像（1200×630）`, () => {
+    const h = fs.readFileSync(path.join(OUT, page), "utf8");
+    expect(h).not.toContain("%SITE%");
+    expect(meta(h, "og:title")).toMatch(new RegExp("^" + name + "｜"));
+    expect(meta(h, "twitter:title")).toBe(meta(h, "og:title"));
+    expect(meta(h, "og:description").length).toBeGreaterThan(20);
+    expect(meta(h, "twitter:description")).toBe(meta(h, "og:description"));
+    expect(meta(h, "description")).toBe(meta(h, "og:description"));
+    expect(meta(h, "og:type")).toBe("website");
+    expect(meta(h, "og:locale")).toBe("ja_JP");
+    expect(meta(h, "og:url")).toBe(SITE + dir);
+    expect(meta(h, "og:image")).toBe(SITE + dir + "ogp.png");
+    expect(meta(h, "twitter:image")).toBe(meta(h, "og:image"));
+    expect(meta(h, "twitter:card")).toBe("summary_large_image");
+    expect([meta(h, "og:image:width"), meta(h, "og:image:height")]).toEqual(["1200", "630"]);
+    expect(meta(h, "og:image:alt")).toBeTruthy();
+    expect(png(path.join(OUT, dir, "ogp.png"))).toEqual([1200, 630]);
   });
 });
 

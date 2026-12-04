@@ -40,8 +40,10 @@ exports.tests = [
     await t.ev(() => startStage(0, 0)); await t.page.waitForTimeout(200);
     await t.clearAll();
     await t.page.click("#share"); await t.page.waitForTimeout(100);
+    assert.strictEqual(await t.page.textContent("#shrGo"), "📤 送る");
+    await t.page.click("#shrGo"); await t.page.waitForTimeout(100);
     const l = await log(t);
-    assert.ok(l.some(x => x.startsWith("share:【Dopa-Math 学習報告】")), l.join(" / "));
+    assert.ok(l.some(x => x.startsWith("share:今日はドパマスで12問、正解率100％。最大12コンボ！")), l.join(" / "));
   }},
   { name: "記録はアプリ内の保存場所に入り、ブラウザの localStorage には入らない。再読み込みしても残る", fn: async t => {
     await t.register("まひろ");

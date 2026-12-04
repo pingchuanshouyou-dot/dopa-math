@@ -14,6 +14,25 @@
 <meta name="theme-color" content="#1b0a33" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<!-- リンクを共有したときのプレビュー（OGP・X のカード）。%SITE% はビルドのときに公開ページの URL になる（vite.config.mjs の SITE）。
+     画像は scripts/ogp.mjs で作る（自作の図形と文字だけ） -->
+<meta name="description" content="中1の正負の数（たし算・ひき算・かけ算・わり算・2乗・分数）を、ゲーム感覚でサクサク練習できる計算ゲーム。まちがえても途中式で確かめられる。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ドパマス">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="ドパマス｜正負の数の計算ゲーム">
+<meta property="og:description" content="中1の正負の数（たし算・ひき算・かけ算・わり算・2乗・分数）を、ゲーム感覚でサクサク練習できる計算ゲーム。まちがえても途中式で確かめられる。">
+<meta property="og:url" content="%SITE%">
+<meta property="og:image" content="%SITE%ogp.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ドパマス：正負の数の計算ゲーム">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ドパマス｜正負の数の計算ゲーム">
+<meta name="twitter:description" content="中1の正負の数（たし算・ひき算・かけ算・わり算・2乗・分数）を、ゲーム感覚でサクサク練習できる計算ゲーム。まちがえても途中式で確かめられる。">
+<meta name="twitter:image" content="%SITE%ogp.png">
+<meta name="twitter:image:alt" content="ドパマス：正負の数の計算ゲーム">
 <title>Dopa-Math</title>
 <link rel="stylesheet" href="./src/style.css">
 </head>
@@ -85,6 +104,7 @@
   <div class="opbtns" id="opUser" hidden>
     <button class="cta" id="goPlay">▶ はじめる</button>
     <p id="opWho"></p>
+    <button class="cta ghost" id="goRep" type="button">📝 今日の学習レポート</button>
   </div>
   <p class="note" id="opNote"></p>
   <a class="forparents" id="toParents" href="parents.html">保護者の方へ</a>

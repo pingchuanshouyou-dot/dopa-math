@@ -66,7 +66,7 @@ function serviceWorker() {
     configResolved(c) { out = c.build.outDir; },
     closeBundle() {
       const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
-      const files = walk(out).map(f => relative(out, f).split("\\").join("/")).filter(f => f !== "sw.js" && !f.endsWith(".map")).sort();
+      const files = walk(out).map(f => relative(out, f).split("\\").join("/")).filter(f => f !== "sw.js" && !f.endsWith(".map") && !f.endsWith("ogp.png")).sort();  // リンクのプレビュー画像はオフラインでいらない
       const h = createHash("sha256");
       for (const f of files) h.update(f).update(fs.readFileSync(join(out, f)));
       // "./" と "plus/" は、それぞれの index.html を開いたときの URL
@@ -77,6 +77,14 @@ function serviceWorker() {
       fs.writeFileSync(join(out, "sw.js"), sw);
     }
   };
+}
+/* ---------- 公開ページの URL ----------
+   リンクを共有したときのプレビュー（index.html の OGP・X のカード）と、学習レポートに付けるリンクに使う。
+   OGP の画像は、どのサービスでも見られるように「https://」から始まる URL で書く必要がある。
+   公開する場所を変えたら、ここを変えるか、DM_SITE_URL=https://…/ npm run build のように指定する（最後は / で終える） */
+export const SITE = process.env.DM_SITE_URL || "https://pingchuanshouyou-dot.github.io/dopa-math/";
+function site() {
+  return { name: "dopamath-site", transformIndexHtml: { order: "pre", handler: html => html.replaceAll("%SITE%", SITE) } };
 }
 function exposeForTests() {
   return {
@@ -91,7 +99,8 @@ function exposeForTests() {
 
 export default defineConfig({
   base: "./",  // GitHub Pages の /dopa-math/ の下でも、ほかの場所でも動くように相対パスにする
-  plugins: process.env.DM_TEST ? [csp(), serviceWorker(), exposeForTests()] : [csp(), serviceWorker()],
+  plugins: process.env.DM_TEST ? [site(), csp(), serviceWorker(), exposeForTests()] : [site(), csp(), serviceWorker()],
+  define: { __SITE__: JSON.stringify(SITE) },  // src/share.js の SITE
   build: {
     outDir: process.env.DM_TEST ? "dist-test" : "dist",
     modulePreload: { polyfill: false },  // 古いブラウザ用の先読みの仕組みは fetch を使うので入れない（connect-src 'none'）

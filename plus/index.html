@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- ホーム画面に追加したとき（PWA）：アプリのように全画面で開き、上の時計の部分まで背景の色にする -->
+<link rel="manifest" href="/plus/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ドパマス＋">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#fff0f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b0a33" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="/plus/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/plus/icon-192.png">
+<!-- リンクを共有したときのプレビュー（OGP・X のカード）。%SITE% はビルドのときに公開ページの URL になる（vite.config.mjs の SITE）。
+     画像は scripts/ogp.mjs で作る（自作の図形と文字だけ） -->
+<meta name="description" content="数学IIIの積分を、ゲーム感覚でサクサク練習できる計算ゲーム。まちがえても途中式で確かめられる。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ドパマス＋">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="ドパマス＋｜積分の計算ゲーム">
+<meta property="og:description" content="数学IIIの積分を、ゲーム感覚でサクサク練習できる計算ゲーム。まちがえても途中式で確かめられる。">
+<meta property="og:url" content="%SITE%plus/">
+<meta property="og:image" content="%SITE%plus/ogp.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ドパマス＋：積分の計算ゲーム">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ドパマス＋｜積分の計算ゲーム">
+<meta name="twitter:description" content="数学IIIの積分を、ゲーム感覚でサクサク練習できる計算ゲーム。まちがえても途中式で確かめられる。">
+<meta name="twitter:image" content="%SITE%plus/ogp.png">
+<meta name="twitter:image:alt" content="ドパマス＋：積分の計算ゲーム">
+<title>Dopa-Math＋</title>
+<!-- 画面の見た目はドパマスと共有。積分記号や穴□の見た目だけ css/plus.css で足す -->
+<link rel="stylesheet" href="../src/style.css">
+<link rel="stylesheet" href="../src/plus/plus.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="hud"><button id="quit" aria-label="マップにもどる">✕</button><span id="stg"></span><span id="sc">0</span><span id="cb"></span><button id="mute" aria-label="音のオンオフ">🔊</button></div>
+    <div class="oya" id="oyaP" role="progressbar" aria-label="今日のごほうびゲージ" aria-valuemin="0" aria-valuemax="100"><span>🎁 ごほうび</span><div class="bar"><i id="oyaBarP"></i></div><b id="oyaTxtP"></b></div>
+  </header>
+  <div class="prog" id="prog"><div class="bar"><i id="pBar"></i></div><span id="pTxt"></span></div>
+  <div class="boss" id="boss" hidden>
+    <div class="bemo" id="bEmo"></div>
+    <div class="binfo"><div class="bname"><b id="bName"></b></div><div class="bar hp"><i id="bHp"></i></div></div>
+    <div class="dmg" id="dmg"></div>
+    <div class="say" id="say" aria-live="polite"></div>
+  </div>
+  <main id="stage">
+    <div id="fev" hidden>🔥 FEVER TIME 🔥</div>
+    <div id="card" class="card">
+      <div class="tbar" aria-hidden="true"><i id="tBar"></i><b id="tMark"></b></div>
+      <button class="weak" id="weak" aria-describedby="weakD">🧪 弱体化<b id="weakN">3</b></button><span id="weakD" hidden>数字を簡単にする</span>
+      <div id="eq" role="img"><div id="eqQ"></div><div id="eqR"></div></div>
+      <p id="sr" class="sr" aria-live="assertive"></p>
+      <div class="hint" id="hint">答えを打つだけ。エンター不要！</div>
+    </div>
+    <div id="pop"></div>
+    <div id="spd"></div>
+    <button class="sndtip" id="sndTip" type="button" hidden>🔇 音が出ないときは、マナーモード（消音スイッチ）と音量を確かめてね</button>
+  </main>
+  <!-- まちがえたとき・時間切れのときの解説。下からせり上がり、「次へ」を押すまで閉じない -->
+  <div class="xp" id="xp" role="dialog" aria-modal="true" aria-labelledby="xpH" hidden>
+    <h2 id="xpH">おしい！</h2>
+    <p class="xpsub" id="xpSub"></p>
+    <div class="xpq" id="xpQ"></div>
+    <ol class="xpst" id="xpSt" aria-label="途中式"></ol>
+    <p class="xppt"><b>💡 ここがポイント</b><span id="xpPt"></span></p>
+    <button class="cta" id="xpNext" type="button">次へ ▶</button>
+  </div>
+  <footer>
+    <div class="pad" id="pad">
+      <button class="key" data-k="7">7</button><button class="key" data-k="8">8</button><button class="key" data-k="9">9</button>
+      <button class="key" data-k="4">4</button><button class="key" data-k="5">5</button><button class="key" data-k="6">6</button>
+      <button class="key" data-k="1">1</button><button class="key" data-k="2">2</button><button class="key" data-k="3">3</button>
+      <button class="key neg" data-k="-" aria-label="マイナス">−</button><button class="key" data-k="0">0</button><button class="key fn" data-k="C" aria-label="クリア">C</button>
+    </div>
+  </footer>
+</div>
+<div id="flash"></div>
+<div class="sheet" id="gate" hidden>
+  <form class="in" id="gateF" novalidate>
+    <span class="no">保護者の方へ</span>
+    <h2>保護者の確認</h2>
+    <p>つづけるには、あなたの生まれた年を西暦（4けた）で入力してください</p>
+    <input id="gateA" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="生まれた年（西暦4けた）">
+    <p class="err" id="gateErr"></p>
+    <button class="cta" id="gateGo">つぎへ</button>
+    <button class="cta alt" type="button" id="gateX">やめる</button>
+  </form>
+</div>
+
+<section id="open" class="ov">
+  <div id="fls"></div>
+  <div class="logo"><h1>Dopa<em>-</em>Math<em>＋</em></h1></div>
+  <p class="tag">積分だって、脳汁ドバァ。</p>
+  <div class="opbtns" id="opLoad"><p>読み込み中…</p></div>
+  <div class="opbtns" id="opGuest" hidden>
+    <button class="cta" id="goReg">▶ はじめる</button>
+  </div>
+  <div class="opbtns" id="opUser" hidden>
+    <button class="cta" id="goPlay">▶ はじめる</button>
+    <p id="opWho"></p>
+    <button class="cta ghost" id="goRep" type="button">📝 今日の学習レポート</button>
+  </div>
+  <p class="note" id="opNote"></p>
+  <a class="forparents" id="toParents" href="../parents.html">保護者の方へ</a>
+</section>
+
+<section id="auth" class="ov" hidden>
+  <button class="topbtn l" id="authBack">← 戻る</button>
+  <h1 id="authT"></h1>
+  <form class="form" id="authF" novalidate>
+    <label><span id="aNameT">ニックネーム</span><input id="aName" autocomplete="nickname" maxlength="10" autocapitalize="off"></label>
+    <p class="note" id="aNote">ニックネームはこの端末の中にだけ保存して、外には送りません</p>
+    <p class="err" id="aErr"></p>
+    <button class="cta" id="aGo"></button>
+  </form>
+</section>
+
+<section id="map" class="ov" hidden>
+  <button class="topbtn l" id="who" aria-haspopup="menu"><span id="whoN"></span><small id="whoR"></small></button>
+  <div class="umenu" id="umenu" role="menu" hidden>
+    <div class="rank">
+      <div class="rk"><span>RANK</span><b id="mRank"></b></div>
+      <div class="ti"><b id="mTitle"></b><div class="bar"><i id="mBar"></i></div><small id="mNext"></small></div>
+    </div>
+    <p class="how">先のワールドほど、速く正確に解くほどXPがたまってランクが上がります</p>
+    <button class="item" id="mRec" role="menuitem">📒 記録</button>
+    <button class="item" id="mSkin" role="menuitem">🎨 着せ替え</button>
+    <button class="item" id="mCalm" role="menuitemcheckbox" aria-checked="false">🌙 演出をおさえる：<b id="mCalmV">オフ</b></button>
+    <button class="item" id="mParent" role="menuitem">👪 保護者メニュー</button>
+    <button class="item" id="mOut" role="menuitem">✏️ ニックネームを変える</button>
+  </div>
+  <button class="topbtn" id="streak" aria-live="polite"></button>
+  <div class="oya" id="oyaM" role="progressbar" aria-label="今日のごほうびゲージ" aria-valuemin="0" aria-valuemax="100"><span>🎁 ごほうび</span><div class="bar"><i id="oyaBarM"></i></div><b id="oyaTxtM"></b></div>
+  <div class="wnav">
+    <button class="wbtn" id="wPrev" aria-label="前のワールド">◀</button>
+    <div class="wt"><small id="wNo"></small><b id="wName"></b></div>
+    <button class="wbtn" id="wNext" aria-label="次のワールド">▶</button>
+  </div>
+  <div class="mapbox" id="mapbox"></div>
+  <p class="wdesc" id="wDesc"></p>
+  <div class="sheet" id="skinSheet" hidden>
+    <div class="in">
+      <h2>🎨 着せ替え</h2>
+      <p>星を集めたりランクを上げたりすると、新しい色が解放されるよ</p>
+      <div class="skins" id="skins"></div>
+      <div class="oshis" id="oshis" hidden></div>
+      <button class="cta alt" id="skinX">とじる</button>
+    </div>
+  </div>
+  <div class="sheet" id="sheet" hidden>
+    <div class="in">
+      <span class="no" id="shNo"></span>
+      <div class="bemo" id="shEmo"></div>
+      <h2 id="shName"></h2>
+      <p id="shDesc"></p>
+      <p id="shInfo"></p>
+      <button class="cta" id="shGo">スタート！</button>
+      <button class="cta alt" id="shX">とじる</button>
+    </div>
+  </div>
+</section>
+
+<section id="rec" class="ov" hidden>
+  <button class="topbtn l" id="recBack">← 戻る</button>
+  <h1>記録</h1>
+  <div class="recs" id="recs"></div>
+</section>
+
+<section id="parent" class="ov" hidden>
+  <button class="topbtn l" id="parentBack">← 戻る</button>
+  <h1>保護者メニュー</h1>
+  <p class="ptoday" id="pToday"></p>
+  <div class="pset">
+    <label>1日の目安時間<select id="pDaily"><option value="0">なし</option><option value="20">20分</option><option value="30">30分</option><option value="45">45分</option><option value="60">60分</option></select></label>
+    <label class="pchk"><input type="checkbox" id="pHard">目安時間をこえたら、その日は遊べないようにする</label>
+    <label>「ひと休みしよう」の画面<select id="pBreak"><option value="0">出さない</option><option value="10">続けて10分ごと</option><option value="15">続けて15分ごと</option><option value="20">続けて20分ごと</option></select></label>
+    <label class="pchk"><input type="checkbox" id="pCalm">演出をおさえる（背景の動き・画面のゆれ・紙吹雪などの粒子を止める）</label>
+  </div>
+  <p class="note">この設定は、この端末で遊ぶ全員に使われます</p>
+</section>
+
+<!-- ひと休み：続けて10分遊んだら出す。ボタンを押すまで閉じない（src/parent.js） -->
+<section id="brk" class="ov" role="dialog" aria-modal="true" aria-labelledby="brkH" hidden>
+  <div class="bemo" aria-hidden="true">🍵</div>
+  <h1 id="brkH">ひと休みしよう</h1>
+  <p id="brkMsg"></p>
+  <ul class="brkdo">
+    <li>👀 遠くの景色を20秒ながめる</li>
+    <li>🙆 のびをして、かたを回す</li>
+    <li>💧 水を飲む</li>
+  </ul>
+  <button class="cta" id="brkGo" type="button">続ける</button>
+  <button class="cta alt" id="brkEnd" type="button">ここでおわる</button>
+</section>
+
+<section id="rest" class="ov" hidden>
+  <div class="bemo" aria-hidden="true">🌙</div>
+  <h1>今日はここまで</h1>
+  <p id="restMsg"></p>
+  <button class="cta" id="restBack">マップへもどる</button>
+</section>
+
+<section id="res" class="ov" hidden>
+  <h1 id="rH"></h1>
+  <div class="cert"><div class="cin">
+    <div class="ctop"><span id="cStage"></span><span id="cDate"></span></div>
+    <div class="cname" id="cName"></div>
+    <div class="ctitle" id="cTitle"></div>
+    <div class="stars" id="rS"></div>
+    <div class="cbadge" id="cBadge"></div>
+    <div class="cstats">
+      <div><b id="rN">0</b><span>解いた問題</span></div>
+      <div><b id="rA">0%</b><span>正解率</span></div>
+      <div><b id="rC">0</b><span>最大コンボ</span></div>
+      <div><b id="rT">-</b><span>計算時間</span></div>
+    </div>
+    <div class="cfoot">Dopa-Math＋ 認定 <span id="cStreak"></span></div>
+  </div></div>
+  <div class="meter"><span id="rM"></span><div class="bar"><i id="rB"></i></div></div>
+  <p id="rR"></p>
+  <p id="rW"></p>
+  <p class="care" id="rCare" hidden></p>
+  <button class="cta" id="nextSt">次のステージへ ▶</button>
+  <button class="cta line" id="share">📝 学習レポートを送る</button>
+  <button class="cta alt" id="again">もう一回</button>
+  <button class="cta alt" id="toMap">マップへもどる</button>
+  <section class="day" id="day" aria-labelledby="dayH">
+    <h2 id="dayH">📒 今日の学習レポート</h2>
+    <p id="dayN"></p>
+    <h3>🌱 伸びたスキル</h3>
+    <ul id="dayUp"></ul>
+    <h3>🔍 もう少しのスキル</h3>
+    <ul id="dayLow"></ul>
+    <p class="daynote">記録はこの端末の中だけに保存しています。名前などは入りません。</p>
+    <button class="daydel" id="dayDel" type="button">🗑 記録を消す</button>
+  </section>
+</section>
+
+<!-- 設定と問題づくりだけドパマス＋専用（src/plus/）。プレイ・画面・保存のしくみはドパマスと共有 -->
+<script type="module">
+import { boot } from "../src/main.js";
+import * as config from "../src/plus/config.js";
+import * as problems from "../src/plus/problems.js";
+boot(config, problems);
+</script>
+</body>
+</html>

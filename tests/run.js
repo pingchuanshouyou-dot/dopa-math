@@ -1,19 +1,21 @@
-// テストをまとめて動かす。node tests/run.js [ファイル名の一部]
-// e2e のテストは「端末に保存」と「ニセFirebase」の両方のモードで、1つずつ新しいブラウザで動かす
+// ブラウザで遊ぶテスト（tests/e2e）をまとめて動かす。npm run test:e2e [-- ファイル名の一部]
+// 1つずつ新しいブラウザで動かす。問題づくりのテストは Vitest（npm test）
 const fs = require("fs");
 const path = require("path");
 const { open } = require("./helpers");
 
 const only = process.argv[2] || "";
-const files = ["engine.test.js", ...fs.readdirSync(path.join(__dirname, "e2e")).filter(f => f.endsWith(".test.js")).map(f => "e2e/" + f)]
+const files = fs.readdirSync(path.join(__dirname, "e2e")).filter(f => f.endsWith(".test.js")).map(f => "e2e/" + f)
   .filter(f => f.includes(only));
 
 (async () => {
   let pass = 0, fail = 0;
   for (const f of files) {
-    const { tests, modes = ["local", "firebase"] } = require("./" + f);
+    // path: どのアプリを開くか（ドパマス＋のテストは "plus/"）
+    // init: ページの読み込み前に入れるスクリプト（例：ニセの Capacitor）
+    const { tests, modes = ["local"], path = "", init } = require("./" + f);
     for (const mode of modes) for (const { name, fn } of tests) {
-      const t = await open(mode);
+      const t = await open(mode, { path, init });
       const label = `${f} [${mode}] ${name}`;
       try {
         await fn(t);

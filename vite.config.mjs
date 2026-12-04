@@ -39,7 +39,8 @@ function topNames(code) {
    ・connect-src 'none'：ページの中から fetch・XHR・WebSocket などで通信しない
    ・LINE で送るときは、リンク（a 要素）で LINE のページへ移るだけ（通信ではなく、押したときのページの移動）
    ・worker-src 'self'：オフラインで遊ぶための Service Worker（dist/sw.js。同じ場所のファイルだけをあつかう）を使うため
-   GitHub Pages ではヘッダーを付けられないので、ビルドした HTML の <meta> に入れる。
+   ビルドした HTML の <meta> に入れる（GitHub Pages はヘッダーを付けられないため）。Cloudflare Pages では public/_headers で
+   同じものをヘッダーでも送る（ヘッダーでしか効かない frame-ancestors 'none' も足す。tests/no-external.test.js で中身がそろっているか確かめる）。
    開発中（npm run dev）は Vite の自動更新が通信を使うので入れない。public/ の保護者向けページにも同じものを書いてある */
 export const CSP = [
   "default-src 'self'", "img-src 'self' data:", "style-src 'self'", "script-src 'self'", "connect-src 'none'",
@@ -66,7 +67,8 @@ function serviceWorker() {
     configResolved(c) { out = c.build.outDir; },
     closeBundle() {
       const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
-      const files = walk(out).map(f => relative(out, f).split("\\").join("/")).filter(f => f !== "sw.js" && !f.endsWith(".map") && !f.endsWith("ogp.png")).sort();  // リンクのプレビュー画像はオフラインでいらない
+      const files = walk(out).map(f => relative(out, f).split("\\").join("/")).filter(f => f !== "sw.js" && !f.endsWith(".map") && !f.endsWith("ogp.png") && !f.split("/").pop().startsWith("_")).sort();
+      // リンクのプレビュー画像はオフラインでいらない。_headers（Cloudflare Pages の設定）は配信されないので入れない
       const h = createHash("sha256");
       for (const f of files) h.update(f).update(fs.readFileSync(join(out, f)));
       // "./" と "plus/" は、それぞれの index.html を開いたときの URL
@@ -78,11 +80,17 @@ function serviceWorker() {
     }
   };
 }
-/* ---------- 公開ページの URL ----------
-   リンクを共有したときのプレビュー（index.html の OGP・X のカード）と、学習レポートに付けるリンクに使う。
-   OGP の画像は、どのサービスでも見られるように「https://」から始まる URL で書く必要がある。
-   公開する場所を変えたら、ここを変えるか、DM_SITE_URL=https://…/ npm run build のように指定する（最後は / で終える） */
-export const SITE = process.env.DM_SITE_URL || "https://pingchuanshouyou-dot.github.io/dopa-math/";
+/* ---------- 公開する場所（README の「公開（デプロイ）」） ----------
+   SITE：公開ページの URL。リンクを共有したときのプレビュー（index.html の OGP・X のカード）と、学習レポートに付けるリンクに使う。
+         OGP の画像は「https://」から始まる URL で書く必要がある。最後は / で終える
+   BASE：アプリを置く場所（ベースパス）。ふだんは "./"（相対パス）で、Cloudflare Pages（いちばん上）でも
+         GitHub Pages（/dopa-math/ の下）でも、ほかの場所でもそのまま動く。決まった場所に置きたいときだけ "/dopa-math/" のように指定する
+   どちらも、ビルドのときに環境変数で切りかえられる（GitHub Actions では、リポジトリの Variables で決める。.github/workflows/deploy.yml）
+     例）GitHub Pages：DM_SITE_URL=https://<ユーザー名>.github.io/dopa-math/ DM_BASE=/dopa-math/ npm run build */
+export const SITE = process.env.DM_SITE_URL || "https://dopa-math.pages.dev/";
+export const BASE = process.env.DM_BASE || "./";
+if (!/^https:\/\/[^\s?#]+\/$/.test(SITE)) throw new Error(`DM_SITE_URL は https:// で始まり / で終わる URL にしてください: ${SITE}`);
+if (!/^(\.\/|\/([\w.-]+\/)*)$/.test(BASE)) throw new Error(`DM_BASE は "./" か "/" か "/dopa-math/" の形にしてください: ${BASE}`);
 function site() {
   return { name: "dopamath-site", transformIndexHtml: { order: "pre", handler: html => html.replaceAll("%SITE%", SITE) } };
 }
@@ -98,7 +106,7 @@ function exposeForTests() {
 }
 
 export default defineConfig({
-  base: "./",  // GitHub Pages の /dopa-math/ の下でも、ほかの場所でも動くように相対パスにする
+  base: BASE,  // ふだんは相対パス（どこに置いても動く）。上の「公開する場所」を参照
   plugins: process.env.DM_TEST ? [site(), csp(), serviceWorker(), exposeForTests()] : [site(), csp(), serviceWorker()],
   define: { __SITE__: JSON.stringify(SITE) },  // src/share.js の SITE
   build: {

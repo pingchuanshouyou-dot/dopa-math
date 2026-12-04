@@ -10,8 +10,17 @@ const PREFIX = "dopamath:" + self.registration.scope + ":";  // 同じドメイ�
 const CACHE = PREFIX + VERSION;
 
 self.addEventListener("install", e => {
-  // cache: "reload"：ブラウザのふつうのキャッシュ（古いかもしれない）を通さず、今のファイルを取りに行く
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await Promise.all(FILES.map(async f => {
+      // cache: "reload"：ブラウザのふつうのキャッシュ（古いかもしれない）を通さず、今のファイルを取りに行く
+      const res = await fetch(new Request(f, { cache: "reload" }));
+      if (!res.ok) throw new Error(f + " を取りに行けませんでした（" + res.status + "）");
+      // Cloudflare Pages は /index.html → / や /parents.html → /parents のように、別の URL へ案内（リダイレクト）してから返す。
+      // 案内された後の返事をそのまま画面を開くのに使うとブラウザがエラーにするので、中身だけの返事に作り直して入れる
+      await c.put(f, res.redirected ? new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers: res.headers }) : res);
+    }));
+  })());
 });
 
 self.addEventListener("activate", e => {
@@ -29,8 +38,10 @@ self.addEventListener("fetch", e => {
   if (r.method !== "GET" || u.origin !== self.location.origin) return;  // 外へのリクエストにはさわらない（そもそも出さない）
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
-    const hit = await c.match(r, { ignoreSearch: true }) ||
-      (r.mode === "navigate" && await c.match(new URL("index.html", u.href.endsWith("/") ? u.href : u.href + "/").href));
+    // 画面を開くとき：/plus → plus/index.html、/parents（Cloudflare Pages の「.html を付けない」URL）→ parents.html も探す
+    const alt = r.mode === "navigate" ? [new URL("index.html", u.pathname.endsWith("/") ? u.href : u.href + "/").href, ...(u.pathname.endsWith("/") ? [] : [u.origin + u.pathname + ".html"])] : [];
+    let hit = await c.match(r, { ignoreSearch: true });
+    for (const a of alt) hit = hit || await c.match(a, { ignoreSearch: true });
     return hit || fetch(r);  // 入れていないファイル（同じ場所のものだけ）は、ふつうに取りに行く
   })());
 });

@@ -98,10 +98,14 @@ describe("外と通信しない", () => {
     const sw = fs.readFileSync(path.join(OUT, "sw.js"), "utf8");
     // 外（ほかのドメイン）へのリクエストや GET 以外は、何もしないで返す
     expect(sw).toMatch(/if \(r\.method !== "GET" \|\| u\.origin !== self\.location\.origin\) return;/);
-    expect(sw.match(/fetch\s*\(/g)).toHaveLength(1);
+    // fetch は2か所：入れておくファイル（下の一覧。どれも同じ場所）を取りに行く所と、入れていない同じ場所のファイルを取りに行く所
+    expect(sw.match(/fetch\s*\(/g)).toHaveLength(2);
+    expect(sw).toMatch(/await fetch\(new Request\(f, \{ cache: "reload" \}\)\)/);
+    expect(sw).toMatch(/return hit \|\| fetch\(r\);/);
     // 入れておくファイルは、どれも同じ場所の相対パス
     const files = JSON.parse(sw.match(/const FILES = (\[.*\]);/)[1]);
     expect(files.every(f => !/^([a-z]+:)?\/\//i.test(f) && !f.startsWith("/"))).toBe(true);
+    expect(files.filter(f => /(^|\/)_/.test(f) || f.endsWith("ogp.png"))).toEqual([]);  // _headers・プレビュー画像は入れない
     for (const f of ["./", "plus/", "index.html", "plus/index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png"]) expect(files).toContain(f);
     expect(files.some(f => /^assets\/.+\.js$/.test(f)) && files.some(f => /^assets\/.+\.css$/.test(f))).toBe(true);
     expect(sw).toMatch(/const VERSION = "[0-9a-f]{12}";/);
@@ -109,6 +113,34 @@ describe("外と通信しない", () => {
   test("src の JS で、innerHTML に style 属性を書いていない（CSP で止められるので data-css を使う）", () => {
     const bad = walk(path.join(ROOT, "src")).filter(f => f.endsWith(".js")).filter(f => /\sstyle="/.test(strip(fs.readFileSync(f, "utf8"), f))).map(rel);
     expect(bad).toEqual([]);
+  });
+});
+
+describe("配信のときのヘッダー（Cloudflare Pages の public/_headers）", () => {
+  const rules = () => {
+    const out = {}; let cur = null;
+    for (const line of fs.readFileSync(path.join(OUT, "_headers"), "utf8").split("\n")) {
+      if (!line.trim() || line.startsWith("#")) continue;
+      if (!/^\s/.test(line)) { cur = out[line.trim()] = {}; continue; }
+      if (line.trim().startsWith("!")) { cur["!" + line.trim().slice(1).trim()] = true; continue; }  // 上のルールのヘッダーを外す
+      const i = line.indexOf(":"); cur[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+    }
+    return out;
+  };
+  test("ビルドした結果に入っていて、すべてのページに CSP・nosniff・no-referrer・カメラ／マイク／位置情報なし", () => {
+    const all = rules()["/*"];
+    expect(all["Content-Security-Policy"]).toBe(CSP + "; frame-ancestors 'none'");
+    expect(all["X-Content-Type-Options"]).toBe("nosniff");
+    expect(all["Referrer-Policy"]).toBe("no-referrer");
+    expect(all["Permissions-Policy"].split(/,\s*/).sort()).toEqual(["camera=()", "geolocation=()", "microphone=()"]);
+  });
+  test("Service Worker と manifest は毎回確かめる。名前に番号の付いたファイルは長く持つ", () => {
+    const r = rules();
+    for (const p of ["/sw.js", "/manifest.webmanifest", "/plus/manifest.webmanifest"]) expect(r[p]?.["Cache-Control"], p).toBe("no-cache");
+    // Service Worker は sw.js に付いた CSP にしたがうので、sw.js だけは「同じ場所のファイルを取りに行く」ことだけを許す（ほかは全部止める）
+    expect(r["/sw.js"]["!Content-Security-Policy"]).toBe(true);
+    expect(r["/sw.js"]["Content-Security-Policy"]).toBe("default-src 'none'; connect-src 'self'");
+    expect(r["/assets/*"]["Cache-Control"]).toMatch(/immutable/);
   });
 });
 

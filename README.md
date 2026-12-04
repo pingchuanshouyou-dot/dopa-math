@@ -3,9 +3,11 @@
 中学1年生の「正負の数」の計算を、ゲーム感覚でサクサク反復練習するWebアプリです。
 勉強が苦手でも続けられるように、テンポのいい入力・ボス戦・ごほうび演出を詰め込んでいます。
 
-- 公開ページ（GitHub Pages）: https://pingchuanshouyou-dot.github.io/dopa-math/
+- 公開ページ（Cloudflare Pages）: https://dopa-math.pages.dev/ （公開の設定をした後。下の「公開（デプロイ）」）
 - アカウントなし。ニックネームと記録は、遊んでいる端末の中だけに保存します（外部のサービス・CDN・フォント・計測は使いません）
 - 作り：Vite ＋ 素の JavaScript（フレームワークなし）。ビルドすると静的ファイルだけになります
+
+**手順書**：[ローカルで見る](#ローカルで見る)（起動のしかた）→ [テスト](#テスト) → [公開（デプロイ）](#公開デプロイ) → [独自ドメインを付ける（任意）](#独自ドメインを付ける任意)。公開の前は [docs/release-checklist.md](docs/release-checklist.md) を1つずつ確かめます。
 
 ## 遊び方
 
@@ -109,12 +111,19 @@ vite.config.mjs     Vite の設定（2ページのビルド、Content-Security-P
 
 ## ローカルで見る
 
-最初に1回だけ `npm install` をします（[Node.js](https://nodejs.org/) が必要）。
+最初に1回だけ準備をします（[Node.js](https://nodejs.org/) 22 以上が必要。GitHub Actions も 22 で動かしています）。
+
+```
+git clone https://github.com/pingchuanshouyou-dot/dopa-math.git
+cd dopa-math
+npm install
+```
 
 | 見たいもの | やり方 |
 |---|---|
 | 作りながら見る | `npm run dev` → 表示された `http://localhost:5173/` を開く（ドパマス＋は `/plus/`）。ファイルを保存するとすぐ反映される |
-| 公開するものを見る | `npm run build` → `npm run preview` |
+| 公開するものを見る | `npm run build` → `npm run preview` → `http://localhost:4173/`。CSP・オフライン（Service Worker）はこちらで動く |
+| Cloudflare Pages と同じ形で見る（任意） | `npm run build` → `npx wrangler pages dev dist` → `http://localhost:8788/`。`public/_headers` のヘッダーや、`/parents.html` → `/parents` の移動も本番と同じになる |
 | PCでスマホの見た目を見る | Chromeで開いて右クリック →「検証」→ 左上のスマホのアイコン → 機種を「iPhone SE」（375×667）にする。いちばん小さい画面は 320×568（初代 iPhone SE）まで確かめています |
 | 同じWi-Fiのスマホで見る | `npm run dev -- --host` → 表示された `http://192.168.…:5173/` をスマホで開く |
 
@@ -125,9 +134,9 @@ vite.config.mjs     Vite の設定（2ページのビルド、Content-Security-P
 1. **公開前：Claudeのプレビューページ**
    作業中の版（`develop`）を、Claudeが1つのページにまとめて claude.ai に公開します。届いたリンクを、claude.ai にログインしたスマホで開くだけです。
    - 本人（と共有した人）だけが見られるページです
-2. **公開後：本番（GitHub Pages）**
-   `develop` を `main` に取り込んだら、公開ページをスマホで開いて最終確認します。
-   - 反映まで1〜2分かかります。古い画面のままなら、ページを再読み込みしてください
+2. **公開後：本番（Cloudflare Pages）**
+   `develop` を `main` に取り込むと自動で公開されます（下の「公開（デプロイ）」）。公開ページをスマホで開いて最終確認します。
+   - 反映まで2〜3分かかります（GitHub の「Actions」で進み具合が見られます）。ホーム画面に追加したアプリは、次に開いたときに「新しいバージョンがあります。更新」が出ます
 
 ## iPhone の Safari・ホーム画面に追加（PWA）
 
@@ -172,12 +181,12 @@ vite.config.mjs     Vite の設定（2ページのビルド、Content-Security-P
 
 `index.html`（ドパマス＋は `plus/index.html`）に、タイトル・説明・画像の `og:*` と `twitter:*` を入れています。画像は `public/ogp.png`（1200×630。`node scripts/ogp.mjs` で作る）。
 
-- 画像と URL は `https://` から始まる公開ページの URL で書く必要があるので、`vite.config.mjs` の `SITE`（今は `https://pingchuanshouyou-dot.github.io/dopa-math/`）がビルドのときに `%SITE%` に入ります。公開する場所を変えたら `SITE` を変えるか、`DM_SITE_URL=https://…/ npm run build` のように指定してください
+- 画像と URL は `https://` から始まる公開ページの URL で書く必要があるので、`vite.config.mjs` の `SITE`（今は `https://dopa-math.pages.dev/`）がビルドのときに `%SITE%` に入ります。公開する場所を変えたら、GitHub の Variables の `DM_SITE_URL` を変えます（下の「公開（デプロイ）」）
 - 学習レポートに付けるリンクも同じ `SITE` です
 
 ## 子ども向けの安全
 
-- **外と通信しない**：外のフォント・CDN・計測・広告は使いません。ビルドした HTML に Content-Security-Policy を `<meta>` で入れています（GitHub Pages はヘッダーを付けられないため）。
+- **外と通信しない**：外のフォント・CDN・計測・広告は使いません。ビルドした HTML に Content-Security-Policy を `<meta>` で入れ、Cloudflare Pages ではヘッダーでも送ります（`public/_headers`。下の「公開（デプロイ）」）。
   `default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'`（ほかに `object-src 'none'`・`frame-src 'none'`・`form-action 'none'` など）。中身は `vite.config.mjs` の `CSP`
   - オフライン用の Service Worker のために `worker-src 'self'`。Service Worker は同じ場所のファイルだけをあつかい、外へのリクエストにはさわりません
   - `npm run dev` では入れません（Vite の自動更新が通信を使うため）。公開するのは `npm run build` した `dist/` です
@@ -225,7 +234,8 @@ npm install
 |---|---|
 | `npm test` | 問題づくりのテスト（Vitest）。ドパマスは初級・中級・上級の全スキル × 全レベルで5万問ずつ（約435万問、30秒ほど）。落ちたときは、どの式で落ちたかが出る |
 | `npm test -- plus` | ファイル名の一部を付けると、そのテストだけ動かす |
-| `npm run test:e2e` | テスト用にビルドして、スマホサイズのブラウザで実際に遊ぶテスト（Playwright） |
+| `npm run test:e2e` | テスト用にビルドして、スマホサイズのブラウザで実際に遊ぶテスト（Playwright）。はじめての PC では先に `npx playwright install chromium` でブラウザを入れる。全部で10分ほど |
+| `npm run test:e2e -- share` | ファイル名の一部を付けると、そのテストだけ動かす |
 | `npm run shot` | 主な画面14枚の写真を `tests/shots/now` に撮る（先に `npm run test:e2e` でテスト用のビルドを作っておく） |
 | `npm run compare` | `tests/shots/before` と `tests/shots/now` の写真を1ピクセル単位で比べる |
 
@@ -239,9 +249,10 @@ npm install
 | `tests/plus-problems.test.js` | ドパマス＋の問題づくり。穴に答えを入れた式を数値で微分して元の関数にもどるか（定積分は数値積分の値と合うか）、弱体化 |
 | `tests/stages.test.js` | 全ステージをゲームと同じ順で出題して重複がないか、後半ほど大きい数か、ヒントの場所 |
 | `tests/steps.test.js` | 途中式。全スキル × 全レベルで作った問題（弱体化も）の、途中式の最後の値が答えと一致するか。ドパマスはどの段の計算も別の計算機で正しく、かっこの中 → 2乗 → 掛け算・割り算 → 足し算・引き算 の順か。ドパマス＋は最後が「□ = 答え」か |
-| `tests/no-external.test.js` | 外と通信しないこと：ソースとビルド結果に外の URL・通信の関数（Service Worker の同じ場所のファイルの取得だけは例外）・計測や広告・外のフォントがない、Service Worker が外へのリクエストにさわらない、CSP が全ページに入っていて直書きの script・style がない、OGP と X のカードの中身と画像の大きさ、保護者向けページがたたき台と書いてある |
+| `tests/no-external.test.js` | 外と通信しないこと：ソースとビルド結果に外の URL・通信の関数（Service Worker の同じ場所のファイルの取得だけは例外）・計測や広告・外のフォントがない、Service Worker が外へのリクエストにさわらない、CSP が全ページに入っていて直書きの script・style がない、`_headers` の中身（CSP・nosniff・no-referrer・カメラ／マイク／位置情報なし）、OGP と X のカードの中身と画像の大きさ、保護者向けページがたたき台と書いてある |
 | `tests/share.test.js` | 学習レポートの文面が「今日は◯◯で◯問、正解率◯％。最大◯コンボ！」の形だけで、記録に名前や端末の番号が入っていても文面には入らない（1万通り） |
 | `tests/wording.test.js` | コード・画面・説明文に、出してはいけない言葉（`tests/banned-words.cjs`）がない |
+| `tests/deploy.test.js` | ベースパス（`DM_BASE`）と公開ページの URL（`DM_SITE_URL`）を切りかえてビルドできる。まちがった形の指定は止める |
 | `tests/learner.test.js` | スキルごとの正答率と難しさの決め方、日別の記録と今日の学習レポート |
 | `tests/e2e/ios.test.js` | iPhone の Safari・ホーム画面に追加：音の準備とお知らせ、振動の代わりの動き、タッチ、dvh・safe-area、manifest |
 | `tests/e2e/sizes.test.js` | 320×568〜PC の10サイズで、いちばん長い式・テンキー・マップがはみ出さず、文字の大きさが自動で決まる |
@@ -258,6 +269,85 @@ npm install
 | `tests/e2e/` のほか | 読み上げ・アプリの中（ニセの Capacitor） |
 
 ブラウザで遊ぶテストは、テスト用のビルド（`DM_TEST=1`）だけで、ゲームの中の変数や関数をテストから直接さわれるようにしています（`vite.config.mjs`）。公開用のビルドには入りません。
+
+## 公開（デプロイ）
+
+ホスティングは **Cloudflare Pages**（無料枠）です。GitHub Actions がテストとビルドをして、通ったものだけを公開します。
+
+| いつ | 何が動くか（`.github/workflows/`） |
+|---|---|
+| プルリクエストを出した・更新した | `ci.yml`：`npm test` と `npm run build`。落ちたらプルリクエストに ✗ が付く |
+| `main` に取り込んだ | `deploy.yml`：もう一度テストとビルドをして、通ったら本番に公開 |
+| 手で公開しなおしたい | GitHub の「Actions」→「Deploy」→「Run workflow」 |
+
+`npm run test:e2e`（ブラウザで遊ぶテスト）は10分ほどかかるので、Actions では動かしていません。`develop` を `main` に取り込む前に手元で動かします（[CONTRIBUTING.md](CONTRIBUTING.md) の「公開する流れ」）。
+
+### はじめに1回だけする設定（Cloudflare Pages）
+
+1. [Cloudflare](https://dash.cloudflare.com/sign-up) に無料で登録する
+2. Cloudflare の画面で **Workers & Pages → 作成（Create）→ Pages →「アセットをアップロード（Upload assets / Direct Upload）」** を選び、プロジェクト名を `dopa-math` にして作る（最初のアップロードは、空のままか、手元で `npm run build` した `dist` でよい）
+   - 公開ページは `https://dopa-math.pages.dev/` になります。名前が使われていて別の名前にしたときは、下の 5. で `CF_PAGES_PROJECT` と `DM_SITE_URL` を入れます
+   - 「Git に接続（Connect to Git）」は選びません（GitHub Actions から公開するため。両方にすると2回公開されます）
+3. Cloudflare の **My Profile → API Tokens → Create Token →「Custom token」** で、権限を **Account → Cloudflare Pages → Edit** だけにしたトークンを作る。表示されたトークンを控える
+4. Cloudflare の Workers & Pages の画面の右側にある **Account ID** を控える
+5. GitHub のリポジトリの **Settings → Secrets and variables → Actions** で入れる
+
+   | 種類 | 名前 | 中身 |
+   |---|---|---|
+   | Secrets | `CLOUDFLARE_API_TOKEN` | 3. のトークン |
+   | Secrets | `CLOUDFLARE_ACCOUNT_ID` | 4. の Account ID |
+   | Variables（なくてよい） | `CF_PAGES_PROJECT` | プロジェクト名（`dopa-math` 以外にしたとき） |
+   | Variables（なくてよい） | `DM_SITE_URL` | 公開ページの URL（`https://dopa-math.pages.dev/` 以外になったとき。最後は `/`） |
+
+6. GitHub の **Settings → Pages** で、今の GitHub Pages（`main` ブランチをそのまま配信）を止める（Source を「GitHub Actions」にして何も公開しない、または Unpublish）。そのままだと、ビルドしていない版（CSP・オフラインなし）が古い URL に残ります
+7. （おすすめ）GitHub の **Settings → Branches** で `main` と `develop` に「Require status checks to pass」を付け、`テストとビルド` を選ぶ。テストが落ちたプルリクエストを取り込めなくなります
+8. `main` に取り込む（または Actions から「Deploy」を動かす）と公開されます。公開ページを開いて、[docs/release-checklist.md](docs/release-checklist.md) を確かめます
+
+### ヘッダー（`public/_headers`）
+
+Cloudflare Pages が配信するときに付けます。`npm run build` で `dist/_headers` に入ります。
+
+| ヘッダー | 中身 |
+|---|---|
+| `Content-Security-Policy` | `vite.config.mjs` の `CSP` と同じ（外と通信しない）。ヘッダーでしか効かない `frame-ancestors 'none'`（よそのページに埋め込ませない）を足す。`sw.js` だけは「同じ場所のファイルを取りに行く」ことだけを許す（Service Worker は `sw.js` に付いた CSP にしたがうため） |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `no-referrer` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()`（カメラ・マイク・位置情報を使わない） |
+| `Cache-Control` | `sw.js`・manifest は毎回確かめる。`assets/` のファイルは長く持つ（名前に中身の番号が付いているため） |
+
+### もどしたいとき
+
+Cloudflare の画面で、プロジェクト → **Deployments** → 前の公開の「…」→ **Rollback to this deployment**。直したら、ふつうにプルリクエストで `main` に取り込みます。
+
+### GitHub Pages で公開するとき
+
+ベースパスと公開ページの URL を切りかえられます（`vite.config.mjs` の `BASE`・`SITE`）。ふだんのベースパスは相対パス（`./`）なので、`/dopa-math/` の下でもそのまま動きます。
+
+1. GitHub の **Settings → Pages** で Source を「**GitHub Actions**」にする
+2. **Settings → Secrets and variables → Actions → Variables** に入れる
+
+   | 名前 | 中身 |
+   |---|---|
+   | `DEPLOY_TARGET` | `github-pages`（Cloudflare Pages は `cloudflare` か、なし。公開しないときは `none`） |
+   | `DM_SITE_URL` | `https://pingchuanshouyou-dot.github.io/dopa-math/` |
+   | `DM_BASE`（なくてよい） | `/dopa-math/`（決まった場所に置く形にしたいとき） |
+
+3. `main` に取り込むと GitHub Pages に公開されます
+- GitHub Pages ではヘッダーを付けられないので、`_headers` は使われず、HTML の `<meta>` の CSP だけが効きます（`frame-ancestors` などヘッダーだけのものは効きません）
+- 手元で同じものを作るとき：`DM_SITE_URL=https://pingchuanshouyou-dot.github.io/dopa-math/ DM_BASE=/dopa-math/ npm run build`
+
+## 独自ドメインを付ける（任意）
+
+`https://math.example.jp/` のような自分のドメインで公開したいときの手順です。**記録（ニックネーム・星など）はドメインごとに別々に保存される**ので、子どもに使ってもらう前に決めておくのがおすすめです（後から変えると、前のドメインの記録は新しいドメインで見えません）。
+
+1. ドメインを用意する（Cloudflare Registrar・お名前.com など）
+2. Cloudflare の画面で、プロジェクト → **Custom domains → Set up a custom domain** → ドメイン（例：`math.example.jp`）を入れる
+   - ドメインの DNS が Cloudflare にあるときは、自動で設定されます
+   - ほかの会社の DNS のときは、表示されたとおり `CNAME`（`math` → `dopa-math.pages.dev`）をその会社の画面で足します
+3. 状態が **Active** になるまで待つ（数分〜1日。https の証明書も自動で用意されます）
+4. GitHub の Variables の `DM_SITE_URL` を `https://math.example.jp/` にして、Actions から「Deploy」を動かす（リンクのプレビュー画像と学習レポートのリンクが新しいドメインになります）
+5. `public/privacy.html` などに URL を書いていたら直す。X や LINE にリンクを貼って、プレビューが出るか確かめる
+6. （任意）`dopa-math.pages.dev` に来た人を新しいドメインへ移したいときは、Cloudflare の **Bulk Redirects** で `dopa-math.pages.dev` → `https://math.example.jp` を作る
 
 ## 開発のルール
 

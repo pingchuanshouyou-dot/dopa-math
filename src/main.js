@@ -1,21 +1,27 @@
-/* Dopa-Math プレイ画面：ゲームの状態、出題、制限時間、ヒント、弱体化、演出、回答の判定、テンキー、ステージの開始と結果 */
-
-const $=s=>document.querySelector(s);
-let runId=0,sw=0,ss=0,kind,stg,qn,pts,seen,q,typed="",t0=0,tSum=0,score,combo,maxCombo,done,okN,misses,fever,busy,running=false,
-    weakLeft,hlOn,tRaf,tplMiss,hp,hpMax,hearts,muted=false,bi=0,bgT;
+/* Dopa-Math 画面の制御と入力：プレイ画面（出題・制限時間・ヒント・弱体化・演出・回答の判定・テンキー・ステージの開始と結果）、
+   遊ぶ人（ニックネーム）と記録の読み込み、起動（boot） */
+import { $, APP, BASE_DMG, BOSS_HP, DAILY, HEARTS, LIMIT, NORMAL_N, QUICK, STAR2, STAR3, T, TIERS, WEAK, WORLDS, chunk, clashes, hintFor, html, makeQ, rnd, setApp, stageName, stageTopic, weaken } from "./app.js";
+import { SKINS, applySkin, drawFloats, dur, goMap, opening, rankOf, screen, setMapW, skinsOpen, streak, unlocked, when, xpOf } from "./screens.js";
+import { applyCalm, calm, careNote, mayStart, playEnd, playStart } from "./parent.js";
+import { audio, bgmStart, bgmStop, setMuted, sfxCrit, sfxHint, sfxNg, sfxOk, sfxWin, tone } from "./audio.js";
+import { haptic, shareOut } from "./device.js";
+import { cloud, startStorage } from "./storage.js";
+import { addResult, loadStats, saveStats } from "./learner.js";
+export let runId=0,sw=0,ss=0,kind,stg,qn,pts,seen,q,typed="",t0=0,tSum=0,score,combo,maxCombo,done,okN,misses,fever,busy,running=false,
+    weakLeft,hlOn,tRaf,tplMiss,hp,hpMax,hearts;
 
 /* ---------- 出題 ---------- */
-const sid=(w,s)=>`${w+1}-${s+1}`;
-function level(){
+export const sid=(w,s)=>`${w+1}-${s+1}`;
+export function level(){
   const base=kind==="normal"?(done<4?0:done<8?1:2):Math.floor((1-hp/hpMax)*3)+(kind==="big"?1:0);
   return Math.min(2,base+(stg.L||0));
 }
-function nextQ(){
+export function nextQ(){
   // alt のステージは型を順番に交互で出す（例：マイナスを引く計算 → 掛け算 → …）
   q=makeQ(stg.alt?[stg.t[qn%stg.t.length]]:stg.t,level(),seen);seen.add(q.text);qn++;
   showQ();enter();
 }
-function showQ(){
+export function showQ(){
   typed="";hlOn=false;
   const el=$("#eqQ");el.className=q.text.length>26?"xs":q.text.length>15?"s":"";
   el.innerHTML=html(q.ast);
@@ -26,12 +32,12 @@ function showQ(){
   $("#hint").textContent=q.weak?"🧪 弱体化中！ルールは同じ、数字だけ小さくしたよ":"答えを打つだけ。エンター不要！";
   t0=performance.now();
 }
-const show=t=>t.replace("-","−");
+export const show=t=>t.replace("-","−");
 /* ---------- 読み上げ（VoiceOver）----------
    式は記号の組み合わせなので、そのままだと読み上げがわかりにくい。日本語の読み方にして、
    画面には出さない読み上げ用の場所（#sr）に入れる */
-const SAY_SUP={"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ˣ":"x","⁻":"マイナス","⁺":"プラス","⁽":"","⁾":""};
-function spoken(t){
+export const SAY_SUP={"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ˣ":"x","⁻":"マイナス","⁺":"プラス","⁽":"","⁾":""};
+export function spoken(t){
   return t
     .replace(/∫\((.+?)→(.+?)\)/g,"$1から$2までの積分 ").replace(/∫/g,"積分 ")
     .replace(/\^\((.+?)\)/g,(m,a)=>"の"+[...a].map(c=>SAY_SUP[c]??c).join("")+"乗").replace(/\^(\w+)/g,"の$1乗")
@@ -44,12 +50,12 @@ function spoken(t){
     .replace(/log/g," ログ ").replace(/sin/g," サイン ").replace(/cos/g," コサイン ").replace(/\|/g," ")
     .replace(/\s+/g," ").trim();
 }
-const sr=t=>{$("#sr").textContent=t};
+export const sr=t=>{$("#sr").textContent=t};
 // 答えの行の頭。ふつうは「= 」。穴うめの問題では問題の側で q.lead を決める
-function draw(){$("#eqR").innerHTML=(q.lead??"= ")+(typed?show(typed):`<span class="ph">?</span>`)}
+export function draw(){$("#eqR").innerHTML=(q.lead??"= ")+(typed?show(typed):`<span class="ph">?</span>`)}
 
 /* ---------- 制限時間：3秒でヒント、時間切れでハートが減って次の問題へ ---------- */
-function tick(){
+export function tick(){
   if(!running)return;
   tRaf=requestAnimationFrame(tick);
   if(busy)return;
@@ -62,14 +68,14 @@ function tick(){
 
 /* ---------- 救済①：3秒入力がなければ、最初に計算する塊とぶつかる符号を光らせる ---------- */
 // 光らせた場所に合わせて、何から計算すればいいかを一言で
-function hintText(c,cl){
+export function hintText(c,cl){
   if(!c)return "水色の符号に注目！ ＋と−がぶつかってるよ";
   if(c.t==="p")return "💡 光っているカッコの中から計算してみて！";
   if(c.t==="w")return "💡 光っている2乗から計算してみて！";
   if(c.op==="×"||c.op==="÷")return "💡 光っている掛け算・割り算から先に計算してみて！";
   return "💡 光っている左の2つから計算してみて！";
 }
-function showHint(){
+export function showHint(){
   if(!running||busy||hlOn)return;
   hlOn=true;
   if(kind!=="normal")say(SAY.idle);
@@ -99,8 +105,8 @@ $("#weak").onclick=()=>{
 };
 
 /* ---------- 演出 ---------- */
-const card=$("#card");
-function enter(){
+export const card=$("#card");
+export function enter(){
   card.style.transition="none";
   card.style.transform="translateY(40px) scale(.94)";card.style.opacity="0";
   void card.offsetWidth;
@@ -108,7 +114,7 @@ function enter(){
   card.style.transform="";card.style.opacity="1";
   card.classList.remove("hit","miss");
 }
-function burst(){
+export function burst(){
   if(calm())return;  // 演出をひかえめにする設定（js/parent.js）
   const r=card.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
   const em=fever>0?["🔥","⭐","✨"]:["✨","⭐","💥"];
@@ -120,24 +126,24 @@ function burst(){
     document.body.appendChild(e);setTimeout(()=>e.remove(),750);
   }
 }
-const WORDS=["天才すぎ✨","神！！","えぐい🔥","優勝🏆","それな💯","しか勝たん💕","沼る〜🫠","ガチ盛れ📸","最強かよ👑"];
-function pop(t,id){const p=$(id||"#pop");p.textContent=t;p.classList.remove("go");void p.offsetWidth;p.classList.add("go")}
+export const WORDS=["天才すぎ✨","神！！","えぐい🔥","優勝🏆","それな💯","しか勝たん💕","沼る〜🫠","ガチ盛れ📸","最強かよ👑"];
+export function pop(t,id){const p=$(id||"#pop");p.textContent=t;p.classList.remove("go");void p.offsetWidth;p.classList.add("go")}
 // ステージ中の「◯秒後に次へ」用。やめた後や別のステージを始めた後には動かない
-function later(f,ms){const id=runId;setTimeout(()=>{if(running&&id===runId)f()},ms)}
+export function later(f,ms){const id=runId;setTimeout(()=>{if(running&&id===runId)f()},ms)}
 /* ---------- ボスのセリフ（吹き出し） ---------- */
-let foe=null,sayT;
-const SAY={
+export let foe=null,sayT;
+export const SAY={
   hurt:["ぴえん🥺","計算はやすぎ…！","ちょ、待って😵","いたっ💦","それ反則でしょ…"],
   crit:["クリティカルはずるい😭","FEVERやめて〜🔥","まぶしっ…！✨"],
   taunt:["ざんね〜ん😜","そこ間違えるんだ〜？","ふふん、効いてないよ"],
   idle:"あれ〜？手が止まってるよ？😏",lose:"覚えてなさいよ〜😭",win:"勝っちゃった〜✌️"
 };
-const pick1=a=>a[rnd(0,a.length-1)];
-function say(t,ms=1700){const e=$("#say");e.textContent=t;fx(e,"on");clearTimeout(sayT);sayT=setTimeout(()=>e.classList.remove("on"),ms)}
-function fx(el,c){el.classList.remove(c);void el.offsetWidth;el.classList.add(c)}
+export const pick1=a=>a[rnd(0,a.length-1)];
+export function say(t,ms=1700){const e=$("#say");e.textContent=t;fx(e,"on");clearTimeout(sayT);sayT=setTimeout(()=>e.classList.remove("on"),ms)}
+export function fx(el,c){el.classList.remove(c);void el.offsetWidth;el.classList.add(c)}
 // ダメージや攻撃の動きが終わったら、いつものふわふわに戻す
 $("#bEmo").addEventListener("animationend",e=>{if(e.animationName!=="bob")e.target.classList.remove("hit","atk")});
-function hud(){
+export function hud(){
   $("#sc").textContent=score;
   $("#cb").textContent=combo>1?combo+" COMBO":"";
   document.body.classList.toggle("fever",fever>0);
@@ -150,11 +156,11 @@ function hud(){
 }
 
 /* ---------- ごほうびゲージ：今日の正解数 ---------- */
-const today=()=>new Date().toDateString();
-const todays=()=>myRecs.filter(r=>new Date(r.at).toDateString()===today());
+export const today=()=>new Date().toDateString();
+export const todays=()=>myRecs.filter(r=>new Date(r.at).toDateString()===today());
 // 残り問題数は見せずにパーセントだけ。FEVER中の正解は2ポイントでゲージがぐんぐん伸びる
-function oyaPct(){const t=todays().reduce((t,r)=>t+(r.pts??r.ok),0)+(running?pts:0);return Math.min(100,Math.floor(t/DAILY*100))}
-function drawOya(k){
+export function oyaPct(){const t=todays().reduce((t,r)=>t+(r.pts??r.ok),0)+(running?pts:0);return Math.min(100,Math.floor(t/DAILY*100))}
+export function drawOya(k){
   const p=oyaPct();
   $("#oyaBar"+k).style.width=p+"%";$("#oya"+k).setAttribute("aria-valuenow",p);
   $("#oyaTxt"+k).textContent=p>=100?"達成🎉":p+"%";
@@ -162,7 +168,7 @@ function drawOya(k){
 }
 
 /* ---------- 回答（テンキー・エンター不要の即判定） ---------- */
-function press(k){
+export function press(k){
   if(busy||!running)return;
   audio();
   if(k==="C"){typed="";draw();return}
@@ -172,10 +178,10 @@ function press(k){
   tone(900,.04,"sine",.07);
   if(typed===want)correct();else draw();
 }
-function correct(){
+export function correct(){
   busy=true;draw();card.classList.add("hit");sr("正解！");
   const dt=(performance.now()-t0)/1000,quick=dt<=QUICK,sp=quick?1.5:1;
-  okN++;done++;pts+=fever>0?2:1;combo++;maxCombo=Math.max(maxCombo,combo);tSum+=dt;
+  okN++;done++;learn(true);pts+=fever>0?2:1;combo++;maxCombo=Math.max(maxCombo,combo);tSum+=dt;
   // FEVER中に正解した分がクリティカル（2倍）
   const crit=fever>0;
   score+=Math.round((crit?20:10)*sp);
@@ -195,8 +201,8 @@ function correct(){
   later(()=>{if(kind==="normal"&&done>=NORMAL_N){finish("clear");return}nextQ();busy=false},100);
 }
 // まちがい・時間切れの共通処理。ハートが1つ減ってコンボが切れる。ボス戦で0になったら負け
-function hurt(){
-  misses++;tplMiss[q.tpl]=(tplMiss[q.tpl]||0)+1;
+export function hurt(){
+  misses++;learn(false);tplMiss[q.tpl]=(tplMiss[q.tpl]||0)+1;
   combo=0;fever=0;hearts=Math.max(0,hearts-1);sfxNg();
   card.classList.remove("hit");card.classList.add("miss");
   fx($("#stage"),"shake");haptic("ng");
@@ -205,7 +211,7 @@ function hurt(){
   if(kind!=="normal"&&hearts<=0){later(()=>finish("lose"),700);return true}
   return false;
 }
-function miss(){
+export function miss(){
   busy=true;
   if(hurt())return;
   // まちがえた最後の1文字だけ消す。合っていた所（−1 など）は残して、そこから打ち直せる
@@ -214,7 +220,7 @@ function miss(){
   // 答えは見せない。時間内なら同じ問題にもう一度チャレンジ
   later(()=>{draw();card.classList.remove("miss");busy=false},350);
 }
-function timeUp(){
+export function timeUp(){
   busy=true;
   if(hurt())return;
   pop("⏰ 時間切れ！");
@@ -223,14 +229,14 @@ function timeUp(){
 }
 
 /* ---------- テンキー ---------- */
-const KP=["💗","✨","⭐","🩷","💫"];
-function kiss(x,y){
+export const KP=["💗","✨","⭐","🩷","💫"];
+export function kiss(x,y){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   const e=document.createElement("span");e.className="kp";e.textContent=KP[rnd(0,KP.length-1)];
   e.style.left=x+"px";e.style.top=y+"px";e.style.setProperty("--dx",rnd(-24,24)+"px");
   document.body.appendChild(e);setTimeout(()=>e.remove(),720);
 }
-let padPtr=0;
+export let padPtr=0;
 $("#pad").addEventListener("pointerdown",e=>{
   const b=e.target.closest(".key");if(!b)return;
   e.preventDefault();padPtr=Date.now();
@@ -250,13 +256,13 @@ document.addEventListener("keydown",e=>{
 });
 
 /* ---------- ステージ開始と結果 ---------- */
-function startStage(w,s){
+export function startStage(w,s){
   if(!mayStart())return;  // 目安時間をこえて「遊べないようにする」設定のとき（js/parent.js）
   playStart();
   runId++;sw=w;ss=s;kind=s===3?"mid":s===6?"big":"normal";stg=WORLDS[w].st[s];qn=0;
   audio();
   seen=new Set();tplMiss={};
-  score=0;pts=0;tSum=0;combo=0;maxCombo=0;done=0;okN=0;misses=0;fever=0;busy=false;running=true;bi=0;weakLeft=WEAK;hearts=HEARTS;
+  score=0;pts=0;tSum=0;combo=0;maxCombo=0;done=0;okN=0;misses=0;fever=0;busy=false;running=true;weakLeft=WEAK;hearts=HEARTS;
   $("#stg").textContent=sid(w,s);
   $("#prog").hidden=kind!=="normal";$("#boss").hidden=kind==="normal";
   if(kind!=="normal"){
@@ -266,14 +272,14 @@ function startStage(w,s){
     foe=b;$("#say").classList.remove("on");later(()=>say(b.hi,2400),500);
   }
   $("#tMark").style.left=QUICK/LIMIT[w]*100+"%";
-  screen("");hud();nextQ();bgm();cancelAnimationFrame(tRaf);tick();
+  screen("");hud();nextQ();bgmStart();cancelAnimationFrame(tRaf);tick();
   if(kind!=="normal")pop("BOSS BATTLE!");
 }
-function starsOf(clear){return clear?hearts>=STAR3?3:hearts>=STAR2?2:1:0}
-const nextOf=(w,s)=>s<6?[w,s+1]:w<WORLDS.length-1?[w+1,0]:null;
-let last;
-function finish(how){
-  running=false;busy=false;clearTimeout(bgT);cancelAnimationFrame(tRaf);document.body.classList.remove("fever");
+export function starsOf(clear){return clear?hearts>=STAR3?3:hearts>=STAR2?2:1:0}
+export const nextOf=(w,s)=>s<6?[w,s+1]:w<WORLDS.length-1?[w+1,0]:null;
+export let last;
+export function finish(how){
+  running=false;busy=false;bgmStop();cancelAnimationFrame(tRaf);document.body.classList.remove("fever");
   const play=playEnd();  // このステージで遊んだ時間（秒）
   if(how==="quit"&&done===0&&okN===0){goMap();return}
   const clear=how==="clear",stars=starsOf(clear),id=sid(sw,ss);
@@ -314,11 +320,11 @@ function finish(how){
 }
 // 親に送って本当に通じる、まじめな学習報告の文面
 // 反射神経ランク：正解までの平均時間が、そのワールドの制限時間の何割か
-function reflex(avg){
+export function reflex(avg){
   const r=avg/LIMIT[sw];
   return r<=.15?"SSS（神✨）":r<=.25?"SS（えぐい🔥）":r<=.4?"S（優勝🏆）":r<=.6?"A（いい感じ💕）":"B（のびしろ🌱）";
 }
-function shareText(){
+export function shareText(){
   const l=todays(),n=l.reduce((t,r)=>t+r.n,0),ok=l.reduce((t,r)=>t+r.ok,0),ms=l.reduce((t,r)=>t+(r.miss??r.n-r.ok),0);
   const acc=ok+ms?Math.round(ok/(ok+ms)*100):0,{id,clear,w,s}=last;
   return `【${APP.name} 学習報告】\n本日のトレーニング（${n}問・正解率${acc}%）を完了しました💮\n学習内容：ステージ${id}「${stageTopic(w,s)}」${clear?"クリア":"に取り組みました"}`+(oyaPct()>=100?"\n本日の目標を達成しました✅":"");
@@ -328,7 +334,71 @@ $("#share").onclick=async()=>{
   await shareOut(t,"学習レポートを送る");
 };
 $("#again").onclick=()=>startStage(last.w,last.s);
-$("#nextSt").onclick=()=>{const nx=nextOf(last.w,last.s);if(nx){mapW=nx[0];startStage(nx[0],nx[1])}};
+$("#nextSt").onclick=()=>{const nx=nextOf(last.w,last.s);if(nx){setMapW(nx[0]);startStage(nx[0],nx[1])}};
 $("#toMap").onclick=()=>goMap();
 $("#quit").onclick=()=>{if(!running)return;if(confirm("マップにもどる？（ここまでの記録は残るよ）"))finish("quit")};
-$("#mute").onclick=()=>{muted=!muted;$("#mute").textContent=muted?"🔇":"🔊"};
+$("#mute").onclick=()=>{const m=$("#mute").textContent==="🔊";setMuted(m);$("#mute").textContent=m?"🔇":"🔊"};
+
+
+/* ---------- 遊ぶ人と記録 ----------
+   アカウントは作らない。ニックネームだけを決めてもらい、記録といっしょにこの端末の中だけに保存する */
+export let me=null,myRecs=[],myProg={},myXp=0,loadP=null,stats={};
+// 新しい人に切り替わったら記録を読み込む。同じ人なら読み込み中の約束を返す
+export function setUser(u){
+  if(u&&me&&u.id===me.id){if(u.name)me.name=u.name;return loadP}
+  me=u;myRecs=[];myXp=0;myProg={};stats={};
+  loadP=u?Promise.all([cloud.listRecords(),cloud.getProfile()]).then(([l,p])=>{
+    if(me!==u)return;
+    myRecs=l;myProg=p.prog||{};stats=loadStats(statsKey());
+    // XPを持っていない人は、今までの記録から計算して保存しておく
+    let x=p.xp;if(x==null){x=l.reduce((t,r)=>t+xpOf(r),0);cloud.setXp(x).catch(e=>console.error(e))}
+    myXp=x;
+    // 遊べる中でいちばん先のワールドをマップに出す
+    let w=0;while(w<WORLDS.length-1&&unlocked(w+1,0))w++;setMapW(w);
+  }).catch(e=>console.error(e)):Promise.resolve();
+  return loadP.then(()=>{applySkin();applyCalm();opening()});
+}
+// スキル（問題の型）ごとの正答率を記録する（src/learner.js）。今はまだ難しさは変えない
+export const statsKey=()=>APP.key+"-learner:"+(me?me.id:"");
+export function learn(ok){if(!me||!q)return;stats=addResult(stats,q.tpl,ok);saveStats(statsKey(),stats)}
+
+export function saveRec(r){
+  myRecs.unshift(r);
+  const oops=e=>{console.error(e);$("#rW").textContent+="（記録の保存に失敗しました）"};
+  cloud.addRecord(r).catch(oops);
+  const g=xpOf(r),r0=rankOf(myXp);
+  myXp+=g;cloud.addXp(g).catch(oops);
+  const r1=rankOf(myXp);
+  $("#rR").textContent=r1>r0?`🎉 RANK UP！ ランク${r0} → ${r1}（+${g} XP）`:`+${g} XP　ランク${r1}`;
+  $("#rR").classList.toggle("up",r1>r0);
+}
+
+/* ---------- ニックネームの画面 ---------- */
+export let authMode;
+// m: "start"（はじめてニックネームを決める）・"rename"（ニックネームを変える）
+export function openAuth(m){
+  authMode=m;
+  $("#authT").textContent=m==="rename"?"ニックネームを変える":"はじめまして！";
+  $("#aGo").textContent=m==="rename"?"変える":"はじめる";
+  $("#aErr").textContent="";$("#aName").value=m==="rename"?me.name:"";
+  screen("auth");$("#aName").focus();
+}
+$("#authF").onsubmit=async e=>{
+  e.preventDefault();
+  const name=$("#aName").value.trim();
+  if(!name){$("#aErr").textContent="ニックネームを入れてね";return}
+  const u=await(authMode==="rename"?cloud.rename(name):cloud.register(name));
+  await setUser(u);goMap();
+};
+$("#goReg").onclick=()=>openAuth("start");
+$("#authBack").onclick=()=>authMode==="rename"?goMap():screen("open");
+$("#goPlay").onclick=()=>{audio();goMap()};
+$("#mOut").onclick=()=>openAuth("rename");
+
+/* ---------- 起動 ----------
+   config: 設定（src/config.js）、problems: 問題づくり（src/problems.js）。ドパマス＋は src/plus/ のものを渡す */
+export async function boot(config,problems){
+  setApp(config,problems);
+  applyCalm();drawFloats();
+  await setUser(await startStorage());
+}

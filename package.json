@@ -1,14 +1,19 @@
 {
   "name": "dopa-math",
   "private": true,
-  "description": "中1の正負の数を反復練習する計算ゲーム",
+  "description": "中1の正負の数を反復練習する計算ゲーム（ドパマス）と、数IIIの積分版（ドパマス＋）",
   "scripts": {
-    "test": "node tests/run.js",
-    "test:heavy": "node tests/heavy.js",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:e2e": "DM_TEST=1 vite build && node tests/run.js",
     "shot": "node tests/visual.js shot tests/shots/now",
     "compare": "node tests/visual.js compare tests/shots/before tests/shots/now"
   },
   "devDependencies": {
-    "playwright": "^1.63.0"
+    "playwright": "1.63.0",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
   }
 }

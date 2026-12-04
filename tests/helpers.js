@@ -1,14 +1,14 @@
-// テストの共通部品：リポジトリを小さなサーバーで配信して、スマホサイズのブラウザで開く
+// テストの共通部品：テスト用にビルドしたもの（dist-test。npm run test:e2e が作る）を小さなサーバーで配信して、
+// スマホサイズのブラウザで開く
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
 
-const ROOT = path.resolve(__dirname, "..");
-const MOCK = path.join(__dirname, "e2e", "mock");
+const ROOT = path.resolve(__dirname, "..", "dist-test");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".png": "image/png" };
 
-// GitHub Pages と同じように http で配信する（分割後の css/ js/ もそのまま読める）
+// GitHub Pages と同じように http で配信する
 function serve() {
   const server = http.createServer((req, res) => {
     const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
@@ -20,22 +20,12 @@ function serve() {
   return new Promise(ok => server.listen(0, "127.0.0.1", () => ok({ server, url: `http://127.0.0.1:${server.address().port}/` })));
 }
 
-// mode: "local"（Firebase未設定＝端末に保存） / "firebase"（ニセFirebaseにつなぐ）
+// mode: "local"（端末に保存。いまはこれだけ）
 async function open(mode = "local", opts = {}) {
+  if (!fs.existsSync(path.join(ROOT, "index.html"))) throw new Error("dist-test がありません。npm run test:e2e で動かしてください");
   const { server, url } = await serve();
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, ...opts.context });
-  if (mode === "firebase") {
-    // 設定の apiKey を入れて Firebase モードにし、Firebase の読み込みをニセモノに差しかえる
-    await ctx.route(/127\.0\.0\.1:\d+\/.*\.(html|js)(\?.*)?$|127\.0\.0\.1:\d+\/(\?.*)?$/, async r => {
-      const res = await r.fetch();
-      r.fulfill({ response: res, body: (await res.text()).replace('apiKey:""', 'apiKey:"test"') });
-    });
-    await ctx.route(/gstatic\.com\/firebasejs\/.*\/(firebase-[a-z]+)\.js/, r => {
-      const m = r.request().url().match(/(firebase-[a-z]+)\.js/)[1];
-      r.fulfill({ contentType: "application/javascript", body: fs.readFileSync(path.join(MOCK, m + ".js"), "utf8") });
-    });
-  }
   if (opts.init) await ctx.addInitScript(opts.init);
   const page = await ctx.newPage();
   const errors = [];
@@ -44,9 +34,14 @@ async function open(mode = "local", opts = {}) {
   page.on("dialog", d => d.accept());
   await page.goto(url + (opts.path || ""));  // path: "plus/" ならドパマス＋を開く
   // 保存先の準備ができて、オープニングのボタンが出るまで待つ
-  await page.waitForFunction(() => window.cloud && document.querySelector("#opLoad").hidden, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__dmReg && document.querySelector("#opLoad").hidden, null, { timeout: 5000 });
 
-  const ev = (f, a) => page.evaluate(f, a);
+  // ページの中で f を動かす。f の中では、ゲームの変数や関数（q・running・startStage など）をそのまま読み書きできる。
+  // テスト用ビルドが登録した窓口（__dmReg。vite.config.mjs）をまとめた dm を with で開いてから f を呼ぶ
+  const ev = (f, a) => page.evaluate(`(()=>{
+    if (!window.dm) { const d = {}; for (const r of window.__dmReg) Object.defineProperties(d, Object.getOwnPropertyDescriptors(r)); window.dm = d; }
+    with (window.dm) { return (${f.toString()})(${a === undefined ? "" : JSON.stringify(a)}); }
+  })()`);
   const key = k => page.click(`.key[data-k="${k}"]`);
   const t = {
     page, ev, key, errors, mode,
@@ -54,9 +49,8 @@ async function open(mode = "local", opts = {}) {
     async solve(wait = 200) { const a = await ev(() => String(q.ans)); for (const ch of a) await key(ch); await page.waitForTimeout(wait); },
     // 1文字目からまちがえる
     async wrong() { const a = await ev(() => String(q.ans)); await key(a[0] === "-" ? "1" : "-"); },
-    async register(name = "テスト", pw = "secret1") {
+    async register(name = "テスト") {
       await page.click("#goReg"); await page.fill("#aName", name);
-      if (await page.isVisible("#aPw")) await page.fill("#aPw", pw);  // ニックネームだけのモード（アプリの中）はパスワードなし
       await page.click("#aGo");
       await page.waitForTimeout(400);
     },

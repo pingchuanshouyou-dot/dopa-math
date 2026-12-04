@@ -1,9 +1,8 @@
-// ニックネームだけのモード（iPhone アプリの中の標準）。ニセの Capacitor を入れてアプリの中として開く
+// iPhone アプリの中でのニックネーム。ニセの Capacitor を入れてアプリの中として開き、保存が Preferences を通ることも確かめる
 const assert = require("assert");
 
 exports.init = require("./device.test.js").init;
-// ニセ Firebase のモードでも、ニックネームのモードでは Firebase を使わないことを確かめる
-exports.modes = ["local", "firebase"];
+exports.modes = ["local"];
 
 async function start(t, name = "まひろ") {
   await t.page.click("#goReg");
@@ -12,14 +11,12 @@ async function start(t, name = "まひろ") {
 }
 
 exports.tests = [
-  { name: "アプリの中ではニックネームだけで始められ、パスワードも Firebase も使わない", fn: async t => {
+  { name: "アプリの中でもニックネームだけで始められる", fn: async t => {
     const p = t.page;
-    assert.strictEqual(await t.ev(() => cloud.mode), "local", "Firebase の設定があっても使わない");
     assert.strictEqual(await p.textContent("#goReg"), "▶ はじめる");
-    assert.ok(await p.isHidden("#goLogin"));
     await p.click("#goReg");
     assert.strictEqual(await p.textContent("#authT"), "はじめまして！");
-    assert.ok(await p.isHidden("#aPwL"), "パスワードの欄はない");
+    assert.strictEqual(await p.locator("input[type=password]").count(), 0, "パスワードの欄はない");
     assert.ok(await p.isVisible("#aNote"), "端末の外に送らないことを書いている");
     await p.click("#aGo");
     assert.match(await p.textContent("#aErr"), /ニックネームを入れて/);
